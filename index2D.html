@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rack Row TV Display</title>
+    <style>
+      :root {
+        --bg: #0b1c2e;
+        --card: #122f4b;
+        --line: #24476a;
+        --tx: #e8f2fb;
+        --mut: #8fb0cf;
+        --ok: #16bd83;
+        --warn: #ffa32b;
+        --bad: #f04462;
+        --free: #0f2740;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--tx);
+        font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        padding: 1.2vh 1.2vw;
+        gap: 1.2vh;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2vw;
+      }
+      h1 {
+        font-size: clamp(22px, 3.4vw, 56px);
+        font-weight: 900;
+        letter-spacing: 1px;
+      }
+      h1 small {
+        font-size: 0.4em;
+        color: var(--mut);
+        font-weight: 600;
+        margin-left: 1vw;
+      }
+      .sum {
+        display: flex;
+        gap: 1.2vw;
+      }
+      .sum div {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.6vh 1.2vw;
+        text-align: center;
+      }
+      .sum span {
+        display: block;
+        font-size: clamp(10px, 0.9vw, 16px);
+        color: var(--mut);
+      }
+      .sum b {
+        font-size: clamp(20px, 2.6vw, 44px);
+      }
+      .clock {
+        text-align: right;
+        font-size: clamp(18px, 2.2vw, 36px);
+        font-weight: 800;
+      }
+      .clock small {
+        display: block;
+        font-size: 0.45em;
+        color: var(--mut);
+        font-weight: 600;
+      }
+      #row {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1vw;
+      }
+      .rack {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 1vh 0.8vw;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8vh;
+        min-width: 0;
+      }
+      .rh {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .rh strong {
+        font-size: clamp(18px, 2.2vw, 38px);
+        font-weight: 900;
+      }
+      .rh span {
+        font-size: clamp(12px, 1.2vw, 22px);
+        color: var(--mut);
+      }
+      .rh span b {
+        color: var(--ok);
+      }
+      .bar {
+        height: 0.9vh;
+        min-height: 6px;
+        background: var(--free);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--warn);
+      }
+      .lv {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 2.2vw repeat(4, 1fr);
+        gap: 0.5vw;
+        align-items: stretch;
+      }
+      .lv > em {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        text-align: center;
+        font-style: normal;
+        font-weight: 800;
+        color: var(--mut);
+        font-size: clamp(10px, 1vw, 18px);
+        align-self: center;
+      }
+      .slot {
+        border-radius: 9px;
+        padding: 0.5vh 0.5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.2vh;
+        min-width: 0;
+        overflow: hidden;
+        border: 2px solid transparent;
+        font-size: clamp(10px, 1vw, 18px);
+        line-height: 1.25;
+      }
+      .slot.used {
+        background: #1b4f7c;
+        border-color: var(--ok);
+      }
+      .slot.old {
+        border-color: var(--warn);
+      }
+      .slot.vold {
+        border-color: var(--bad);
+      }
+      .slot.empty {
+        background: var(--free);
+        border: 2px dashed #35597d;
+        color: #5d82a6;
+        align-items: center;
+        text-align: center;
+      }
+      .slot .b {
+        font-weight: 900;
+        font-size: 1.25em;
+        overflow-wrap: anywhere;
+      }
+      .slot .m {
+        color: #bcd6ee;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .slot .w {
+        font-weight: 800;
+      }
+      .slot .d {
+        color: var(--mut);
+        font-size: 0.9em;
+      }
+      .slot .p {
+        position: absolute;
+      }
+      .slot.empty b {
+        font-size: 1.5em;
+        color: #7fa6cc;
+      }
+      .warnbox {
+        background: var(--bad);
+        border-radius: 8px;
+        padding: 0.4vh 0.8vw;
+        font-weight: 800;
+        font-size: clamp(11px, 1.1vw, 20px);
+      }
+      footer {
+        display: flex;
+        gap: 2vw;
+        align-items: center;
+        color: var(--mut);
+        font-size: clamp(10px, 1vw, 18px);
+      }
+      footer i {
+        display: inline-block;
+        width: 1.1em;
+        height: 1.1em;
+        border-radius: 4px;
+        vertical-align: -0.2em;
+        margin-right: 0.4em;
+        border: 2px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">RACK ROW A<small id="demo"></small></h1>
+      <div class="sum">
+        <div><span>ช่องทั้งหมด</span><b id="sTotal">0</b></div>
+        <div>
+          <span>มีของ</span><b id="sUsed" style="color: var(--ok)">0</b>
+        </div>
+        <div>
+          <span>ว่าง</span><b id="sFree" style="color: var(--warn)">0</b>
+        </div>
+        <div><span>ว่าง %</span><b id="sPct">0%</b></div>
+      </div>
+      <div class="clock">
+        <span id="clock">--:--:--</span><small id="date"></small>
+      </div>
+    </header>
+    <main id="row"></main>
+    <footer>
+      <span
+        ><i style="border-color: var(--ok); background: #1b4f7c"></i>มีของ (&lt;
+        30 วัน)</span
+      >
+      <span
+        ><i style="border-color: var(--warn); background: #1b4f7c"></i>อยู่เกิน
+        30 วัน</span
+      >
+      <span
+        ><i style="border-color: var(--bad); background: #1b4f7c"></i>อยู่เกิน
+        60 วัน (ควรใช้ก่อน FIFO)</span
+      >
+      <span
+        ><i
+          style="
+            border-color: #35597d;
+            border-style: dashed;
+            background: var(--free);
+          "
+        ></i
+        >ช่องว่าง</span
+      >
+      <span style="margin-left: auto">อัปเดตล่าสุด <b id="upd">--</b></span>
+    </footer>
+
+    <script>
+      /* ===== CONFIG ===== */
+      const MASTER_KEY = window.RACK_MASTER_STORAGE_KEY || "gtRackMaterials_v1";
+      const ROW = (
+        new URLSearchParams(location.search).get("row") || "A"
+      ).toUpperCase(); // ?row=B
+      const BAYS = 3; // racks in this row (A-01..A-03)
+      const LEVELS = 3; // storage levels per rack
+      const POS = 4; // pallet positions per level
+      const REFRESH_MS = 5000;
+
+      /* ===== HELPERS ===== */
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) =>
+        String(v ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const parse = (raw) => {
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return null;
+        }
+      };
+      const pick = (o, keys) => {
+        for (const k of keys) {
+          const v = o && o[k];
+          if (v !== undefined && v !== null && String(v).trim() !== "")
+            return v;
+        }
+        return "";
+      };
+      const num = (v) => {
+        const n = Number(
+          String(v ?? "")
+            .replace(/,/g, "")
+            .replace(/[^\d.-]/g, ""),
+        );
+        return Number.isFinite(n) ? n : 0;
+      };
+      const pad = (n) => String(n).padStart(2, "0");
+
+      function loadRecords() {
+        const raw = parse(localStorage.getItem(MASTER_KEY) || "null");
+        if (Array.isArray(raw)) return raw;
+        if (raw && typeof raw === "object")
+          for (const k of [
+            "materials",
+            "items",
+            "records",
+            "data",
+            "stock",
+            "master",
+          ])
+            if (Array.isArray(raw[k])) return raw[k];
+        return [];
+      }
+
+      function norm(r) {
+        const loc = String(
+          pick(r, [
+            "location",
+            "Location",
+            "storageLocation",
+            "rack",
+            "rackLocation",
+            "bin",
+            "binLocation",
+          ]),
+        );
+        return {
+          material: pick(r, [
+            "materialId",
+            "materialID",
+            "materialCode",
+            "material",
+            "code",
+            "sku",
+          ]),
+          batch: pick(r, [
+            "batch",
+            "Batch",
+            "batchNo",
+            "batchNumber",
+            "lot",
+            "lotNo",
+          ]),
+          weight: num(
+            pick(r, [
+              "weight",
+              "Weight",
+              "weightKg",
+              "quantityKg",
+              "qtyKg",
+              "quantity",
+              "qty",
+              "netWeight",
+            ]),
+          ),
+          received: pick(r, [
+            "receivedAt",
+            "receivedDate",
+            "receiveDate",
+            "dateReceived",
+            "inDate",
+            "dateIn",
+            "createdAt",
+            "created_at",
+            "createdDate",
+            "entryDate",
+            "date",
+            "timestamp",
+          ]),
+          loc,
+          // explicit slot if Master has it: fields level/position, or location like "A-01-L2-P3"
+          level:
+            num(pick(r, ["level", "Level", "shelf", "tier"])) ||
+            num((loc.match(/L(?:evel)?\s*[-_]?\s*(\d)/i) || [])[1]),
+          pos:
+            num(pick(r, ["position", "Position", "slot", "Slot", "pos"])) ||
+            num((loc.match(/(?:P|pos|slot)\s*[-_]?\s*(\d+)/i) || [])[1]),
+        };
+      }
+
+      function rackOf(loc) {
+        const m = String(loc).match(/^\s*([A-Za-z])\s*[-_ ]?\s*0*(\d+)/);
+        return m ? { row: m[1].toUpperCase(), n: +m[2] } : null;
+      }
+
+     function demoData() {
+      const d = n => new Date(Date.now() - n * 864e5).toISOString();
+      return [
+        { materialId: 'RM-100', batch: 'B2611-001', weight: 400, location: 'A-01', level: 1, position: 1, receivedAt: d(75) },
+        { materialId: 'RM-100', batch: 'B2611-002', weight: 350, location: 'A-01', level: 1, position: 2, receivedAt: d(40) },
+        { materialId: 'RM-100', batch: 'B2611-007', weight: 500, location: 'A-01', level: 2, position: 1, receivedAt: d(12) },
+        { materialId: 'RM-100', batch: 'B2612-003', weight: 450, location: 'A-01', level: 3, position: 3, receivedAt: d(8) },
+        { materialId: 'RM-245', batch: 'B2612-011', weight: 300, location: 'A-02', level: 1, position: 1, receivedAt: d(5) },
+        { materialId: 'RM-245', batch: 'B2612-012', weight: 250, location: 'A-02', level: 2, position: 2, receivedAt: d(3) },
+        { materialId: 'RM-245', batch: 'B2612-014', weight: 300, location: 'A-02', level: 3, position: 4, receivedAt: d(2) },
+        { materialId: 'RM-120', batch: 'B2612-020', weight: 25, location: 'A-03', level: 1, position: 3, receivedAt: d(1) }
+      ];
+    }
+
+      function fmtDate(v) {
+        const d = new Date(v);
+        if (!v || isNaN(d)) return { txt: "—", days: null };
+        return {
+          txt: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+          days: Math.floor((Date.now() - d) / 864e5),
+        };
+      }
+
+      /* ===== BUILD RACK MODEL ===== */
+      function build() {
+        let recs = loadRecords();
+        const isDemo = !recs.length;
+        if (isDemo) recs = demoData();
+        recs = recs
+          .map(norm)
+          .filter((r) => {
+            const k = rackOf(r.loc);
+            return k && k.row === ROW && k.n >= 1 && k.n <= BAYS;
+          })
+          .sort((a, b) => new Date(a.received) - new Date(b.received)); // oldest first
+
+        const racks = Array.from({ length: BAYS }, (_, i) => ({
+          id: `${ROW}-${pad(i + 1)}`,
+          slots: Array(LEVELS * POS).fill(null),
+          over: 0,
+        }));
+        const pending = [];
+        for (const r of recs) {
+          const rack = racks[rackOf(r.loc).n - 1];
+          const ok =
+            r.level >= 1 && r.level <= LEVELS && r.pos >= 1 && r.pos <= POS;
+          const i = ok ? (r.level - 1) * POS + (r.pos - 1) : -1;
+          if (ok && !rack.slots[i]) rack.slots[i] = r;
+          else pending.push([rack, r]);
+        }
+        // records without level/position: auto-place in first empty slot (assumed)
+        for (const [rack, r] of pending) {
+          const i = rack.slots.indexOf(null);
+          if (i < 0) rack.over++;
+          else {
+            r.auto = true;
+            rack.slots[i] = r;
+          }
+        }
+        return { racks, isDemo };
+      }
+
+      /* ===== RENDER ===== */
+      function slotHTML(r, L, P) {
+        if (!r)
+          return `<div class="slot empty"><b>ว่าง</b><span>L${L}-P${P}</span></div>`;
+        const dt = fmtDate(r.received);
+        const age =
+          dt.days === null
+            ? ""
+            : dt.days >= 60
+              ? " vold"
+              : dt.days >= 30
+                ? " old"
+                : "";
+        return `<div class="slot used${age}">
+    <div class="b">${esc(r.batch || "—")}</div>
+    <div class="m">${esc(r.material || "—")}</div>
+    <div class="w">${r.weight.toLocaleString()} KG</div>
+    <div class="d">เข้า ${dt.txt}</div>
+    <div class="d">${dt.days === null ? "" : `อยู่มา ${dt.days} วัน`}${r.auto ? " · *ไม่ระบุช่อง" : ""}</div>
+  </div>`;
+      }
+
+      function render() {
+        const { racks, isDemo } = build();
+        let used = 0;
+        $("row").innerHTML = racks
+          .map((rack) => {
+            const u = rack.slots.filter(Boolean).length,
+              total = rack.slots.length,
+              free = total - u;
+            used += u;
+            let lv = "";
+            for (let L = LEVELS; L >= 1; L--) {
+              // top level first
+              lv += `<em>LEVEL ${L}</em>`;
+              for (let P = 1; P <= POS; P++)
+                lv += slotHTML(rack.slots[(L - 1) * POS + P - 1], L, P);
+            }
+            return `<section class="rack">
+      <div class="rh"><strong>RACK ${rack.id}</strong><span>ว่าง <b>${free}</b>/${total} ช่อง (${Math.round((free / total) * 100)}%)</span></div>
+      <div class="bar"><i style="width:${Math.round((u / total) * 100)}%"></i></div>
+      ${rack.over ? `<div class="warnbox">⚠ มีของเกินช่อง ${rack.over} รายการ</div>` : ""}
+      <div class="lv">${lv}</div>
+    </section>`;
+          })
+          .join("");
+
+        const total = BAYS * LEVELS * POS;
+        $("title").firstChild.textContent = `RACK ROW ${ROW}`;
+        $("demo").textContent = isDemo ? "DEMO DATA" : "";
+        $("sTotal").textContent = total;
+        $("sUsed").textContent = used;
+        $("sFree").textContent = total - used;
+        $("sPct").textContent =
+          Math.round(((total - used) / total) * 100) + "%";
+        $("upd").textContent = new Date().toLocaleTimeString("en-GB");
+      }
+
+      function tick() {
+        const n = new Date();
+        $("clock").textContent = n.toLocaleTimeString("en-GB");
+        $("date").textContent = n.toLocaleDateString("th-TH", {
+          weekday: "long",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+      tick();
+      setInterval(tick, 1000);
+      render();
+      setInterval(render, REFRESH_MS);
+      window.addEventListener("storage", (e) => {
+        if (e.key === MASTER_KEY) render();
+      });
+    </script>
+  </body>
+</html>
