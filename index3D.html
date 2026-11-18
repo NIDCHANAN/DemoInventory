@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rack Row 3D | TV Display</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+Thai:wght@500;700;900&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a1a2c;
+      --glass: rgba(16, 38, 62, .86);
+      --line: #2a5079;
+      --tx: #eaf3fc;
+      --mut: #8fb3d4;
+      --ok: #16bd83;
+      --warn: #ffa32b;
+      --bad: #f04462;
+      --cy: #38d6ff
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--tx);
+      font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2vw;
+      padding: 1.2vh 1.6vw;
+      background: linear-gradient(90deg, #0d2a47, #0a1a2c)
+    }
+
+    h1 {
+      font-size: clamp(22px, 3vw, 52px);
+      font-weight: 900;
+      letter-spacing: 1px
+    }
+
+    h1 small {
+      font-size: .38em;
+      color: var(--cy);
+      font-weight: 700;
+      margin-left: 1vw;
+      letter-spacing: 2px
+    }
+
+    .sum {
+      display: flex;
+      gap: 1vw
+    }
+
+    .sum div {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .5vh 1.1vw;
+      text-align: center;
+      min-width: 7vw
+    }
+
+    .sum span {
+      display: block;
+      font-size: clamp(10px, .85vw, 15px);
+      color: var(--mut)
+    }
+
+    .sum b {
+      font-size: clamp(20px, 2.4vw, 42px);
+      font-weight: 900
+    }
+
+    .clock {
+      text-align: right;
+      font-size: clamp(18px, 2vw, 34px);
+      font-weight: 800
+    }
+
+    .clock small {
+      display: block;
+      font-size: .45em;
+      color: var(--mut);
+      font-weight: 600
+    }
+
+    #stage {
+      flex: 1;
+      min-height: 0;
+      position: relative
+    }
+
+    #stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    .tag {
+      position: absolute;
+      left: 1.2vw;
+      top: 1.2vh;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      padding: .5vh 1vw;
+      font-size: clamp(10px, .9vw, 16px);
+      color: var(--mut)
+    }
+
+    .tag b {
+      color: var(--cy)
+    }
+
+    .legend {
+      position: absolute;
+      left: 1.2vw;
+      bottom: 1.2vh;
+      display: flex;
+      gap: 1.2vw;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .6vh 1vw;
+      font-size: clamp(10px, .9vw, 16px);
+      color: var(--mut)
+    }
+
+    .legend i {
+      display: inline-block;
+      width: .9em;
+      height: .9em;
+      border-radius: 3px;
+      margin-right: .4em;
+      vertical-align: -.1em
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) 1.35fr;
+      gap: .8vw;
+      padding: 1vh 1vw 1.2vh;
+      height: 25vh;
+      background: #0a1a2c
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1vh 1vw;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: .6vh
+    }
+
+    .rh {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline
+    }
+
+    .rh strong {
+      font-size: clamp(16px, 1.9vw, 32px);
+      font-weight: 900
+    }
+
+    .rh span {
+      font-size: clamp(11px, 1.1vw, 20px);
+      color: var(--mut)
+    }
+
+    .rh span b {
+      color: var(--ok);
+      font-size: 1.3em
+    }
+
+    .bar {
+      height: .9vh;
+      min-height: 6px;
+      background: #0d2540;
+      border-radius: 9px;
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cy), var(--warn))
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4vh .4vw;
+      align-content: flex-start;
+      overflow: hidden
+    }
+
+    .chip {
+      background: #17446d;
+      border-radius: 20px;
+      padding: .2vh .7vw;
+      font-size: clamp(10px, .95vw, 17px);
+      font-weight: 700;
+      white-space: nowrap
+    }
+
+    .chip.old {
+      background: #7a4a0c
+    }
+
+    .chip.vold {
+      background: #7d1f33
+    }
+
+    .spot {
+      border-color: var(--cy);
+      box-shadow: 0 0 22px rgba(56, 214, 255, .25)
+    }
+
+    .spot small {
+      color: var(--cy);
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      font-size: clamp(9px, .85vw, 15px)
+    }
+
+    .spot .loc {
+      font-size: clamp(12px, 1.2vw, 22px);
+      color: var(--mut)
+    }
+
+    .spot .bt {
+      font-size: clamp(22px, 2.8vw, 48px);
+      font-weight: 900;
+      line-height: 1.1
+    }
+
+    .spot .ln {
+      font-size: clamp(11px, 1.15vw, 21px);
+      color: #cfe3f6
+    }
+
+    .spot .ln b {
+      color: #fff
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1 id="title">RACK ROW A<small id="demo"></small></h1>
+    <div class="sum">
+      <div><span>ช่องทั้งหมด</span><b id="sTotal">0</b></div>
+      <div><span>มีของ</span><b id="sUsed" style="color:var(--cy)">0</b></div>
+      <div><span>ว่าง</span><b id="sFree" style="color:var(--ok)">0</b></div>
+      <div><span>ว่าง %</span><b id="sPct">0%</b></div>
+    </div>
+    <div class="clock"><span id="clock">--:--:--</span><small id="date"></small></div>
+  </header>
+
+  <div id="stage">
+    <div class="tag">อัปเดตล่าสุด <b id="upd">--</b> · ลากเพื่อหมุนมุมมอง</div>
+    <div class="legend">
+      <span><i style="background:#16bd83"></i>&lt; 30 วัน</span>
+      <span><i style="background:#ffa32b"></i>30–60 วัน</span>
+      <span><i style="background:#f04462"></i>&gt; 60 วัน (ใช้ก่อน)</span>
+      <span><i style="background:#38d6ff"></i>ช่องว่าง</span>
+    </div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    /* ===== CONFIG ===== */
+    const MASTER_KEY = window.RACK_MASTER_STORAGE_KEY || 'gtRackMaterials_v1';
+    const ROW = (new URLSearchParams(location.search).get('row') || 'A').toUpperCase(); // ?row=B
+    const BAYS = 3;    // racks per row  (A-01..A-03)
+    const LEVELS = 3;    // levels per rack
+    const POS = 4;    // bays (pallet lanes) per level per rack
+    const REFRESH_MS = 5000, SPOT_MS = 6000;
+
+    /* ===== DATA HELPERS ===== */
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const parse = raw => { try { return JSON.parse(raw); } catch { return null; } };
+    const pick = (o, ks) => { for (const k of ks) { const v = o && o[k]; if (v !== undefined && v !== null && String(v).trim() !== '') return v; } return ''; };
+    const num = v => { const n = Number(String(v ?? '').replace(/,/g, '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+    const pad = n => String(n).padStart(2, '0');
+
+    function loadRecords() {
+      const raw = parse(localStorage.getItem(MASTER_KEY) || 'null');
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === 'object') for (const k of ['materials', 'items', 'records', 'data', 'stock', 'master']) if (Array.isArray(raw[k])) return raw[k];
+      return [];
+    }
+    function norm(r) {
+      const loc = String(pick(r, ['location', 'Location', 'storageLocation', 'rack', 'rackLocation', 'bin', 'binLocation']));
+      return {
+        material: pick(r, ['materialId', 'materialID', 'materialCode', 'material', 'code', 'sku']),
+        batch: pick(r, ['batch', 'Batch', 'batchNo', 'batchNumber', 'lot', 'lotNo']),
+        weight: num(pick(r, ['weight', 'Weight', 'weightKg', 'quantityKg', 'qtyKg', 'quantity', 'qty', 'netWeight'])),
+        received: pick(r, ['receivedAt', 'receivedDate', 'receiveDate', 'dateReceived', 'inDate', 'dateIn', 'createdAt', 'created_at', 'createdDate', 'entryDate', 'date', 'timestamp']),
+        loc,
+        level: num(pick(r, ['level', 'Level', 'shelf', 'tier'])) || num((loc.match(/L(?:evel)?\s*[-_]?\s*(\d)/i) || [])[1]),
+        pos: num(pick(r, ['position', 'Position', 'slot', 'Slot', 'pos'])) || num((loc.match(/(?:P|pos|slot)\s*[-_]?\s*(\d+)/i) || [])[1])
+      };
+    }
+    const rackOf = loc => { const m = String(loc).match(/^\s*([A-Za-z])\s*[-_ ]?\s*0*(\d+)/); return m ? { row: m[1].toUpperCase(), n: +m[2] } : null; };
+    function demoData() {
+      const d = n => new Date(Date.now() - n * 864e5).toISOString();
+      return [
+        { materialId: 'RM-100', batch: 'B2611-001', weight: 400, location: 'A-01', level: 1, position: 1, receivedAt: d(75) },
+        { materialId: 'RM-100', batch: 'B2611-002', weight: 350, location: 'A-01', level: 1, position: 2, receivedAt: d(40) },
+        { materialId: 'RM-100', batch: 'B2611-007', weight: 500, location: 'A-01', level: 2, position: 1, receivedAt: d(12) },
+        { materialId: 'RM-100', batch: 'B2612-003', weight: 450, location: 'A-01', level: 3, position: 3, receivedAt: d(8) },
+        { materialId: 'RM-245', batch: 'B2612-011', weight: 300, location: 'A-02', level: 1, position: 1, receivedAt: d(5) },
+        { materialId: 'RM-245', batch: 'B2612-012', weight: 250, location: 'A-02', level: 2, position: 2, receivedAt: d(3) },
+        { materialId: 'RM-245', batch: 'B2612-014', weight: 300, location: 'A-02', level: 3, position: 4, receivedAt: d(2) },
+        { materialId: 'RM-120', batch: 'B2612-020', weight: 25, location: 'A-03', level: 1, position: 3, receivedAt: d(1) }
+      ];
+    }
+    function fmtDate(v) {
+      const d = new Date(v);
+      if (!v || isNaN(d)) return { txt: '—', short: '—', days: null };
+      return {
+        txt: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        short: `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        days: Math.floor((Date.now() - d) / 864e5)
+      };
+    }
+    const ageCol = d => d === null ? '#16bd83' : d >= 60 ? '#f04462' : d >= 30 ? '#ffa32b' : '#16bd83';
+    const ageCls = d => d === null ? '' : d >= 60 ? ' vold' : d >= 30 ? ' old' : '';
+
+    function build() {
+      let recs = loadRecords(); const isDemo = !recs.length;
+      if (isDemo) recs = demoData();
+      recs = recs.map(norm).filter(r => { const k = rackOf(r.loc); return k && k.row === ROW && k.n >= 1 && k.n <= BAYS; })
+        .sort((a, b) => new Date(a.received) - new Date(b.received));
+      const racks = Array.from({ length: BAYS }, (_, i) => ({ id: `${ROW}-${pad(i + 1)}`, slots: Array(LEVELS * POS).fill(null), over: 0 }));
+      const pending = [];
+      for (const r of recs) {
+        const rack = racks[rackOf(r.loc).n - 1];
+        const ok = r.level >= 1 && r.level <= LEVELS && r.pos >= 1 && r.pos <= POS;
+        const i = ok ? (r.level - 1) * POS + (r.pos - 1) : -1;
+        if (ok && !rack.slots[i]) rack.slots[i] = r; else pending.push([rack, r]);
+      }
+      for (const [rack, r] of pending) { const i = rack.slots.indexOf(null); if (i < 0) rack.over++; else { r.auto = true; rack.slots[i] = r; } }
+      return { racks, isDemo };
+    }
+
+    /* ===== THREE SCENE ===== */
+    const stage = $('stage');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    stage.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe3ecf4);
+    scene.fog = new THREE.Fog(0xe3ecf4, 38, 80);
+    const camera = new THREE.PerspectiveCamera(36, 2, .1, 150);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a97a6, 1.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+    sun.position.set(-8, 18, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 10, bottom: -6, near: 1, far: 50 });
+    sun.shadow.bias = -.0005; scene.add(sun);
+    const fill = new THREE.DirectionalLight(0x9fd0ff, .8); fill.position.set(10, 8, 10); scene.add(fill);
+
+    const M = (c, r = .5, m = .2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const blue = M(0x1d4fbf, .45, .35), orange = M(0xf0621a, .5, .3), deckM = M(0x8d9bab, .5, .5),
+      rollM = M(0xc2ccd8, .3, .7), yellow = M(0xffc414, .5, .1), wood = M(0xb58a55, .8, 0), kraft = M(0xe6d6b4, .85, 0);
+
+    const BAY = 1.55, GAP = .7, D = 2.4, ZF = D / 2 - .05, LV = [0.4, 1.9, 3.4], H = 4.6, SLOPE = .04;
+    const RW = POS * BAY, TOTAL = BAYS * RW + (BAYS - 1) * GAP;
+    const rx0 = r => -TOTAL / 2 + r * (RW + GAP);
+    const box = (p, x, y, z, w, h, d, m, cast = true) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; };
+    function strut(p, a, b, t, m) {
+      const d = b.clone().sub(a), o = new THREE.Mesh(new THREE.BoxGeometry(t, t, d.length()), m);
+      o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize());
+      o.castShadow = true; p.add(o);
+    }
+    function tex(w, h, draw) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    }
+    const FONT = '"Noto Sans Thai","Inter",sans-serif';
+    const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+
+    /* --- static environment & rack structure --- */
+    const env = new THREE.Group(); scene.add(env);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), M(0xc2c6cb, .92, 0));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; env.add(floor);
+    const grid = new THREE.GridHelper(90, 22, 0xa4a9af, 0xa4a9af); grid.material.opacity = .3; grid.material.transparent = true; grid.position.y = .003; env.add(grid);
+    box(env, 0, 7, -D / 2 - 1.4, 90, 14, .2, M(0xf6f8fa, .9, 0), false);
+    box(env, 0, .6, -D / 2 - 1.28, 90, 1.2, .05, M(0xdfe5ea, .9, 0), false);
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 90, 16), M(0xd8332b, .4, .3));
+    pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 9, -D / 2 - 1); env.add(pipe);
+
+    const rollGeo = new THREE.CylinderGeometry(.035, .035, BAY - .24, 10);
+    for (let r = 0; r < BAYS; r++) {
+      const x0 = rx0(r);
+      for (let i = 0; i <= POS; i++) {
+        const x = x0 + i * BAY;
+        [-ZF, ZF].forEach(z => box(env, x, H / 2, z, .1, H, .1, blue));
+        const P = (y, z) => new THREE.Vector3(x, y, z);
+        strut(env, P(.3, -ZF), P(1.9, ZF), .05, blue);
+        strut(env, P(1.9, ZF), P(3.4, -ZF), .05, blue);
+        strut(env, P(3.4, -ZF), P(4.5, ZF), .05, blue);
+      }
+      LV.forEach((y, li) => {
+        [-ZF, ZF].forEach(z => box(env, x0 + RW / 2, y, z, RW + .1, .16, .1, orange));
+        for (let p = 0; p < POS; p++) {
+          const g = new THREE.Group(); g.position.set(x0 + p * BAY + BAY / 2, y + .09, 0); g.rotation.x = SLOPE; env.add(g);
+          box(g, 0, 0, 0, BAY - .16, .04, D - .1, deckM, false);
+          for (let k = 0; k < 11; k++) { const ro = new THREE.Mesh(rollGeo, rollM); ro.rotation.z = Math.PI / 2; ro.position.set(0, .045, -D / 2 + .2 + k * (D - .4) / 10); g.add(ro); }
+        }
+      });
+      // yellow guards at rack ends
+      [x0 - .3, x0 + RW + .3].forEach(x => {
+        [ZF + .1, ZF + .8].forEach(z => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .9, 12), yellow); c.position.set(x, .45, z); c.castShadow = true; env.add(c); });
+        box(env, x, .9, ZF + .45, .12, .12, .8, yellow);
+      });
+      // overhead sign
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .75), new THREE.MeshBasicMaterial({
+        map: tex(680, 150, (g, w, h) => {
+          g.fillStyle = '#0d2a47'; rr(g, 0, 0, w, h, 24); g.fill(); g.fillStyle = '#38d6ff'; g.fillRect(0, h - 14, w, 14);
+          g.fillStyle = '#fff'; g.font = `900 78px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`RACK ${ROW}-${pad(r + 1)}`, w / 2, h / 2 - 6);
+        })
+      }));
+      sign.position.set(x0 + RW / 2, 5.15, ZF + .08); env.add(sign);
+      box(env, x0 + RW / 2, 4.72, ZF, .05, .3, .05, blue, false);
+    }
+
+    /* --- TV mounted at the row (decorative, mirrors the real screen) --- */
+    const tvCanvas = document.createElement('canvas'); tvCanvas.width = 640; tvCanvas.height = 360;
+    const tvTex = new THREE.CanvasTexture(tvCanvas); tvTex.colorSpace = THREE.SRGBColorSpace;
+    const tv = new THREE.Group(); tv.position.set(-TOTAL / 2 - 1.9, 0, ZF + 1.5); env.add(tv);
+    {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, 2.6, 12), M(0x2a3441, .4, .6)); c.position.y = 1.3; c.castShadow = true; tv.add(c);
+      box(tv, 0, 2.95, 0, 2.1, 1.25, .08, M(0x0b0f14, .3, .5)); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.1), new THREE.MeshBasicMaterial({ map: tvTex })); s.position.set(0, 2.95, .045); tv.add(s);
+    }
+    function drawTV(used, total) {
+      const g = tvCanvas.getContext('2d'), w = 640, h = 360;
+      g.fillStyle = '#0a1a2c'; g.fillRect(0, 0, w, h); g.fillStyle = '#38d6ff'; g.fillRect(0, 0, w, 10);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 96px ${FONT}`; g.fillText(`ROW ${ROW}`, w / 2, 130);
+      g.font = `700 44px ${FONT}`; g.fillStyle = '#16bd83'; g.fillText(`ว่าง ${total - used} / ${total} ช่อง`, w / 2, 210);
+      g.fillStyle = '#18395a'; rr(g, 60, 250, 520, 36, 18); g.fill(); g.fillStyle = '#38d6ff'; rr(g, 60, 250, Math.max(36, 520 * used / total), 36, 18); g.fill();
+      g.fillStyle = '#8fb3d4'; g.font = `600 30px ${FONT}`; g.fillText(`ใช้งาน ${Math.round(used / total * 100)}%`, w / 2, 328); tvTex.needsUpdate = true;
+    }
+
+    /* --- dynamic content: pallets, labels, empty markers --- */
+    const dyn = new THREE.Group(); scene.add(dyn);
+    let spots = [], pickables = [], dynRes = [], spotIdx = 0;
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(1.34, 1.3, 1.1), new THREE.MeshBasicMaterial({ color: 0x38d6ff, transparent: true, opacity: .25, depthWrite: false }));
+    hl.visible = false; scene.add(hl);
+
+    function label(rec) {
+      const dt = fmtDate(rec.received), col = ageCol(dt.days);
+      return tex(512, 256, (g, w, h) => {
+        g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 26);
+        g.fillStyle = '#0d2a47'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.font = `900 64px ${FONT}`; g.fillText(String(rec.batch || '—'), w / 2, 108);
+        g.font = `700 38px ${FONT}`; g.fillText(`${rec.material || ''} · ${rec.weight.toLocaleString()} KG`, w / 2, 164);
+        g.fillStyle = '#4a647e'; g.font = `600 34px ${FONT}`; g.fillText(`${dt.short}${dt.days === null ? '' : ' · ' + dt.days + ' วัน'}`, w / 2, 218);
+      });
+    }
+    function emptyLabel(L, P) {
+      return tex(384, 192, (g, w, h) => {
+        g.fillStyle = 'rgba(10,26,44,.78)'; rr(g, 6, 6, w - 12, h - 12, 22); g.fill();
+        g.setLineDash([14, 10]); g.lineWidth = 5; g.strokeStyle = '#38d6ff'; g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#38d6ff'; g.textAlign = 'center'; g.font = `900 84px ${FONT}`; g.fillText('ว่าง', w / 2, 100);
+        g.fillStyle = '#cfe3f6'; g.font = `700 38px ${FONT}`; g.fillText(`ชั้น ${L} · ช่อง ${P}`, w / 2, 156);
+      });
+    }
+    function rebuild(racks) {
+      dyn.clear(); dynRes.forEach(o => o.dispose()); dynRes = []; spots = []; pickables = [];
+      const bm = m => { dynRes.push(m); return m; };
+      racks.forEach((rack, r) => {
+        for (let L = 1; L <= LEVELS; L++) for (let P = 1; P <= POS; P++) {
+          const rec = rack.slots[(L - 1) * POS + P - 1];
+          const x = rx0(r) + (P - 1) * BAY + BAY / 2, y = LV[L - 1] + .11;
+          if (rec) {
+            const dt = fmtDate(rec.received);
+            const g = new THREE.Group(); g.position.set(x, y, .6); g.rotation.x = SLOPE; dyn.add(g);
+            box(g, 0, .07, 0, 1.2, .14, 1.0, wood);
+            const c = box(g, 0, .615, 0, 1.12, .95, .92, kraft);
+            const stripe = box(g, 0, 1.06, 0, 1.13, .06, .93, bm(M(new THREE.Color(ageCol(dt.days)), .6, 0)), false);
+            const lt = label(rec); dynRes.push(lt);
+            const lp = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .5), bm(new THREE.MeshBasicMaterial({ map: lt })));
+            lp.position.set(0, .6, .47); g.add(lp);
+            c.userData.si = spots.length; pickables.push(c);
+            spots.push({ rack, L, P, rec, pos: new THREE.Vector3(x, y + .64, .6) });
+          } else {
+            const slab = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), bm(new THREE.MeshBasicMaterial({ color: 0x38d6ff, transparent: true, opacity: .22, depthWrite: false })));
+            slab.rotation.x = -Math.PI / 2 + SLOPE; slab.position.set(x, y + .03, .6); dyn.add(slab);
+            const et = emptyLabel(L, P); dynRes.push(et);
+            const ep = new THREE.Mesh(new THREE.PlaneGeometry(.95, .475), bm(new THREE.MeshBasicMaterial({ map: et, transparent: true, depthWrite: false })));
+            ep.position.set(x, y + .6, 1.0); dyn.add(ep);
+          }
+        }
+      });
+    }
+
+    /* ===== HUD ===== */
+    function hudCards(racks) {
+      $('cards').innerHTML = racks.map(rack => {
+        const u = rack.slots.filter(Boolean).length, tot = rack.slots.length, free = tot - u;
+        const recs = rack.slots.filter(Boolean).sort((a, b) => new Date(a.received) - new Date(b.received));
+        const seen = new Set(), chips = [];
+        recs.forEach(r => { const k = r.batch || '—'; if (!seen.has(k)) { seen.add(k); chips.push(`<span class="chip${ageCls(fmtDate(r.received).days)}">${esc(k)}</span>`); } });
+        return `<div class="card"><div class="rh"><strong>RACK ${rack.id}</strong><span>ว่าง <b>${free}</b>/${tot} (${Math.round(free / tot * 100)}%)</span></div>
+      <div class="bar"><i style="width:${Math.round(u / tot * 100)}%"></i></div>
+      <div class="chips">${chips.slice(0, 8).join('') || '<span style="color:var(--mut)">ว่างทั้ง Rack</span>'}${chips.length > 8 ? `<span class="chip">+${chips.length - 8}</span>` : ''}</div>
+      ${rack.over ? `<div style="color:var(--bad);font-weight:800;font-size:.9vw">⚠ เกินช่อง ${rack.over} รายการ</div>` : ''}</div>`;
+      }).join('') + '<div class="card spot" id="spot"></div>';
+      showSpot();
+    }
+    function showSpot() {
+      const el = $('spot'); if (!el) return;
+      if (!spots.length) { hl.visible = false; el.innerHTML = '<small>NOW SHOWING</small><div class="bt">ไม่มีของในแถวนี้</div>'; return; }
+      const s = spots[spotIdx % spots.length], dt = fmtDate(s.rec.received);
+      hl.position.copy(s.pos); hl.visible = true;
+      el.innerHTML = `<small>NOW SHOWING · ${spotIdx % spots.length + 1}/${spots.length}</small>
+    <div class="loc">RACK ${s.rack.id} · ชั้น ${s.L} · ช่อง ${s.P}${s.rec.auto ? ' (*ไม่ระบุช่อง)' : ''}</div>
+    <div class="bt">${esc(s.rec.batch || '—')}</div>
+    <div class="ln">${esc(s.rec.material || '—')} · <b>${s.rec.weight.toLocaleString()} KG</b></div>
+    <div class="ln">รับเข้า <b>${dt.txt}</b>${dt.days === null ? '' : ` · อยู่มา <b style="color:${ageCol(dt.days)}">${dt.days} วัน</b>`}</div>`;
+    }
+    let sig = '';
+    function refresh() {
+      const { racks, isDemo } = build();
+      const total = BAYS * LEVELS * POS, used = racks.reduce((n, r) => n + r.slots.filter(Boolean).length, 0);
+      const s = JSON.stringify(racks.map(r => r.slots)) + Math.floor(Date.now() / 36e5);
+      if (s !== sig) { sig = s; rebuild(racks); hudCards(racks); drawTV(used, total); }
+      $('title').firstChild.textContent = `RACK ROW ${ROW}`;
+      $('demo').textContent = isDemo ? 'DEMO DATA' : '';
+      $('sTotal').textContent = total; $('sUsed').textContent = used; $('sFree').textContent = total - used;
+      $('sPct').textContent = Math.round((total - used) / total * 100) + '%';
+      $('upd').textContent = new Date().toLocaleTimeString('en-GB');
+    }
+
+    /* ===== CAMERA / INTERACTION ===== */
+    const target = new THREE.Vector3(0, 2.2, 0);
+    let dAz = 0, dPol = 0, last = 0, dragging = false, moved = false, lx = 0, ly = 0;
+    const cv = renderer.domElement; cv.style.touchAction = 'none';
+    cv.addEventListener('pointerdown', e => { dragging = true; moved = false; lx = e.clientX; ly = e.clientY; last = performance.now(); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lx, dy = e.clientY - ly; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; dAz -= dx * .006; dPol -= dy * .004; dAz = THREE.MathUtils.clamp(dAz, -1.3, 1.3); dPol = THREE.MathUtils.clamp(dPol, -.5, .5); lx = e.clientX; ly = e.clientY; last = performance.now(); });
+    cv.addEventListener('pointerup', () => dragging = false);
+    const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+    cv.addEventListener('click', e => {
+      if (moved) return; const b = cv.getBoundingClientRect();
+      ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+      ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(pickables, false)[0];
+      if (h) { spotIdx = h.object.userData.si; showSpot(); }
+    });
+    function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    addEventListener('resize', resize); new ResizeObserver(resize).observe(stage); resize();
+
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (!dragging && performance.now() - last > 15000) { dAz *= .97; dPol *= .97; }
+      const az = Math.sin(t * .00012) * .3 + dAz, pol = 1.36 + dPol, R = Math.max(19, 19 * (2.1 / Math.max(camera.aspect, 1.2)) * .62 + 6);
+      camera.position.set(target.x + R * Math.sin(pol) * Math.sin(az), target.y + R * Math.cos(pol), target.z + R * Math.sin(pol) * Math.cos(az));
+      camera.lookAt(target);
+      hl.material.opacity = .2 + .15 * Math.sin(t * .005);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+
+    /* ===== TIMERS ===== */
+    function tick() { const n = new Date(); $('clock').textContent = n.toLocaleTimeString('en-GB'); $('date').textContent = n.toLocaleDateString('th-TH', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }); }
+    tick(); setInterval(tick, 1000);
+    refresh(); setInterval(refresh, REFRESH_MS);
+    setInterval(() => { if (spots.length) { spotIdx = (spotIdx + 1) % spots.length; showSpot(); } }, SPOT_MS);
+    addEventListener('storage', e => { if (e.key === MASTER_KEY) refresh(); });
+  </script>
+</body>
+
+</html>
