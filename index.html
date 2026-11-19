@@ -1,155 +1,1570 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inventory Control Center | Smart Warehouse</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css">
-</head>
-<body>
-<div class="app-shell">
-  
-  
-<header class="topbar">
-
-    <div class="brand">
-        <div class="brand-mark">
-            <i class="fa-solid fa-globe"></i>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QR Inventory Management</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+      :root {
+        --navy: #082f6b;
+        --blue: #1478d4;
+        --cyan: #20b9e8;
+        --ink: #142b49;
+        --muted: #74849a;
+        --line: #e2eaf3;
+        --bg: #f4f7fb;
+        --green: #16a36a;
+        --red: #e05262;
+        --amber: #e99a27;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Prompt", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .app {
+        min-height: 100vh;
+        display: flex;
+      }
+      .sidebar {
+        width: 250px;
+        background: linear-gradient(180deg, #082f6b, #061f49);
+        color: #fff;
+        padding: 24px 16px;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px 28px;
+      }
+      .brand-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: #ffffff1c;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+      }
+      .brand strong {
+        display: block;
+        font-size: 15px;
+        letter-spacing: 0.4px;
+      }
+      .brand small {
+        font-size: 10px;
+        color: #a9c5e9;
+        letter-spacing: 1.3px;
+      }
+      .nav-caption {
+        font-size: 10px;
+        color: #89a8d1;
+        letter-spacing: 1.4px;
+        padding: 8px 12px;
+      }
+      .side-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        color: #d5e4f8;
+        text-decoration: none;
+        margin: 3px 0;
+        cursor: pointer;
+      }
+      .side-link i {
+        font-size: 17px;
+      }
+      .side-link.active,
+      .side-link:hover {
+        background: #ffffff1b;
+        color: #fff;
+      }
+      .side-bottom {
+        margin-top: auto;
+        color: #91acd0;
+        font-size: 11px;
+        padding: 16px 10px 0;
+      }
+      .main {
+        min-width: 0;
+        flex: 1;
+      }
+      .topbar {
+        height: 68px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 30px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .crumb {
+        color: var(--muted);
+      }
+      .crumb b {
+        color: var(--ink);
+      }
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .ready {
+        font-size: 12px;
+        color: var(--green);
+      }
+      .ready span {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        margin-right: 6px;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #eaf2fc;
+        color: var(--navy);
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+      }
+      .content {
+        padding: 28px 30px;
+        max-width: 1600px;
+        margin: auto;
+      }
+      .heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        color: var(--blue);
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 600;
+        margin: 5px 0;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0;
+      }
+      .btn-primary {
+        background: var(--blue);
+        border-color: var(--blue);
+      }
+      .btn-primary:hover {
+        background: var(--navy);
+        border-color: var(--navy);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      .stat,
+      .panel {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 3px 14px #17385c08;
+      }
+      .stat {
+        padding: 17px;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .stat-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
+      }
+      .stat small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .stat strong {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .stat:nth-child(1) .stat-icon {
+        background: #eaf2ff;
+        color: #2675d1;
+      }
+      .stat:nth-child(2) .stat-icon {
+        background: #e6f8f1;
+        color: #159b68;
+      }
+      .stat:nth-child(3) .stat-icon {
+        background: #fff4e5;
+        color: #d98b1d;
+      }
+      .stat:nth-child(4) .stat-icon {
+        background: #f1edff;
+        color: #8055d6;
+      }
+      .panel {
+        padding: 20px;
+        margin-bottom: 18px;
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .panel-head h5 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .panel-head p {
+        font-size: 11px;
+        color: var(--muted);
+        margin: 4px 0 0;
+      }
+      .form-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #43566f;
+      }
+      .form-control,
+      .form-select {
+        font-size: 13px;
+        min-height: 42px;
+        border-color: #dce5ef;
+      }
+      .form-control:focus,
+      .form-select:focus {
+        border-color: #7db5ec;
+        box-shadow: 0 0 0 0.2rem #1478d41a;
+      }
+      .required:after {
+        content: " *";
+        color: var(--red);
+      }
+      .table {
+        font-size: 12px;
+        margin: 0;
+      }
+      .table thead th {
+        background: #f6f9fc;
+        color: #6b7d93;
+        font-size: 10px;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--line);
+        padding: 13px;
+      }
+      .table tbody td {
+        padding: 13px;
+        vertical-align: middle;
+        border-color: #edf1f6;
+      }
+      .badge-soft {
+        background: #eaf3ff;
+        color: #1769bd;
+        padding: 6px 9px;
+        border-radius: 7px;
+        font-weight: 500;
+      }
+      .badge-green {
+        background: #e8f8f0;
+        color: #168456;
+      }
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 35px !important;
+      }
+      .action-btn {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        color: #52657d;
+      }
+      .action-btn:hover {
+        background: #eff6ff;
+        color: var(--blue);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 18px;
+      }
+      .tab-btn {
+        border: 0;
+        background: transparent;
+        padding: 10px 14px;
+        color: var(--muted);
+        font-size: 13px;
+        border-bottom: 2px solid transparent;
+      }
+      .tab-btn.active {
+        color: var(--blue);
+        font-weight: 600;
+        border-color: var(--blue);
+      }
+      .qr-preview {
+        border: 1px dashed #cbd9e8;
+        border-radius: 13px;
+        padding: 18px;
+        text-align: center;
+        background: #f9fbfe;
+      }
+      .qr-paper {
+        background: white;
+        border: 1px solid #e5eaf0;
+        border-radius: 10px;
+        padding: 16px;
+        max-width: 260px;
+        margin: auto;
+      }
+      .qr-paper .qr-brand {
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: #718198;
+      }
+      .qr-paper .qr-id {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 7px 0;
+      }
+      .qr-paper .qr-detail {
+        font-size: 10px;
+        color: #53657a;
+        line-height: 1.7;
+      }
+      .qr-code-box {
+        display: flex;
+        justify-content: center;
+        margin: 10px 0;
+      }
+      .location-path {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .location-path span {
+        background: #edf4fc;
+        color: #315b88;
+        padding: 5px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+      }
+      .mobile-hint {
+        background: #eef7ff;
+        border: 1px solid #d8eafd;
+        color: #285b8d;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+      }
+      .modal-content {
+        border: 0;
+        border-radius: 15px;
+        overflow: hidden;
+      }
+      .modal-header {
+        background: #f7faff;
+        border-bottom: 1px solid var(--line);
+      }
+      .modal-title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .modal-footer {
+        border-top: 1px solid var(--line);
+      }
+      .scan-frame {
+        width: 100%;
+        max-width: 420px;
+        margin: auto;
+        border-radius: 12px;
+        background: #101b2a;
+        min-height: 250px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        color: #fff;
+      }
+      .scan-frame video {
+        width: 100%;
+        height: auto;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 1000px) {
+        .sidebar {
+          width: 215px;
+        }
+        .content {
+          padding: 22px;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 700px) {
+        .app {
+          display: block;
+        }
+        .sidebar {
+          position: fixed;
+          z-index: 30;
+          left: -270px;
+          top: 0;
+          bottom: 0;
+          width: 250px;
+          transition: 0.25s;
+        }
+        .sidebar.show {
+          left: 0;
+        }
+        .topbar {
+          height: 58px;
+          padding: 0 15px;
+        }
+        .content {
+          padding: 18px 13px;
+        }
+        .heading {
+          display: block;
+        }
+        .heading .btn {
+          margin-top: 14px;
+          width: 100%;
+        }
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+        }
+        .stat {
+          padding: 12px;
+          gap: 9px;
+        }
+        .stat strong {
+          font-size: 18px;
+        }
+        .stat-icon {
+          width: 36px;
+          height: 36px;
+        }
+        .panel {
+          padding: 14px;
+        }
+        .panel-head {
+          align-items: flex-start;
+        }
+        .top-right .ready {
+          display: none;
+        }
+        .table-responsive {
+          margin: 0 -5px;
+        }
+        .mobile-actions {
+          display: flex;
+          gap: 7px;
+        }
+        .mobile-actions .btn {
+          flex: 1;
+        }
+        .tabs {
+          overflow: auto;
+        }
+        .tab-btn {
+          white-space: nowrap;
+        }
+        .hide-mobile {
+          display: none;
+        }
+      }
+      @media print {
+        body * {
+          visibility: hidden !important;
+        }
+        #printArea,
+        #printArea * {
+          visibility: visible !important;
+        }
+        #printArea {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+        }
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-icon"><i class="bi bi-qr-code-scan"></i></div>
+          <div>
+            <strong>QR INVENTORY</strong><small>MASTER & MOVEMENT</small>
+          </div>
         </div>
-        <div>
-            <strong>GLOBALTECH</strong>
-            <span>MANUFACTURING</span>
+        <div class="nav-caption">WORKSPACE</div>
+        <a class="side-link active" data-view="master"
+          ><i class="bi bi-qr-code"></i> QR Master</a
+        >
+        <a class="side-link" data-view="movement"
+          ><i class="bi bi-arrow-left-right"></i> Daily Movement</a
+        >
+        <a class="side-link" href="index2D.html"
+          ><i class="bi bi-speedometer2"></i> Dashboard 2D</a
+        >
+        <a class="side-link" href="index3D.html"
+          ><i class="bi bi-boxes"></i> Dashboard 3D</a
+        >
+        <div class="side-bottom">
+          <i class="bi bi-shield-check me-1"></i> Inventory Control · Mobile
+          Ready
         </div>
-    </div>
-
-
-    <div class="title-block">
-        <h1>Inventory Control Center</h1>
-        <p>Smart Warehouse <b>•</b> Real-Time Visibility</p>
-    </div>
-
-    <div class="system-status">
-        <span class="pulse"></span>
-        <div>
-            <b>System Online</b>
-            <small>Last update <span id="lastUpdate">--:--:--</span></small>
-        </div>
-    </div>
-
-    <div class="date-time">
-        <span id="dateText">MON, JAN 01, 2026</span>
-        <strong id="clock">00:00:00</strong>
-    </div>
-
-    <div class="language">
-        <i class="fa-solid fa-globe"></i>
-        EN
-        <i class="fa-solid fa-chevron-down"></i>
-    </div>
-
-    
-    <!-- HOME BUTTON -->
-    <a href="stock-on-hand.html" class="home-button" title="Back to Dashboard">
-        <i class="fa-solid fa-house"></i>
-    </a>
-    
-
-</header>
-
-
-  <main class="dashboard container-fluid">
-    <section class="kpi-grid">
-      <article class="kpi-card"><div class="kpi-icon blue"><i class="fa-solid fa-boxes-stacked"></i></div><div><label>Total Materials</label><strong id="totalMaterials">4,860</strong><small class="trend up">▲ 2.3%</small></div></article>
-      <article class="kpi-card"><div class="kpi-icon cyan"><i class="fa-solid fa-layer-group"></i></div><div><label>Total Stock</label><strong>482.5 <em>Tons</em></strong><small class="trend up">▲ 1.8%</small></div></article>
-      <article class="kpi-card"><div class="kpi-icon orange"><i class="fa-solid fa-triangle-exclamation"></i></div><div><label>Low Stock</label><strong id="lowStock">12</strong><small class="trend down">▲ 2 items</small></div></article>
-      <article class="kpi-card"><div class="kpi-icon red"><i class="fa-solid fa-xmark"></i></div><div><label>Out of Stock</label><strong id="outStock">3</strong><small class="trend neutral">— 0</small></div></article>
-      <article class="kpi-card"><div class="kpi-icon sky"><i class="fa-solid fa-clipboard-check"></i></div><div><label>Pending Inspection</label><strong>28</strong><small class="trend up">▲ 4 items</small></div></article>
-      <article class="kpi-card accuracy"><div class="donut"><span>98.7<small>%</small></span></div><div><label>Stock Accuracy</label><strong>98.7<em>%</em></strong></div></article>
-    </section>
-
-    <section class="main-grid">
-      <article class="panel warehouse-panel">
-        <div class="panel-heading"><div><i class="fa-solid fa-cubes"></i><h2>Warehouse Overview</h2></div><span class="location"><i class="fa-solid fa-location-dot"></i> Main Warehouse</span></div>
-        <div class="warehouse-stage">
-          <div id="warehouse3d" aria-label="Interactive 3D warehouse model"></div>
-          <div class="mt-3">
-            <h6 class="fw-bold">
-              <i class="bi bi-box-seam"></i>
-              Inventory by Level
-            </h6>
-
-            <div id="modalLevels">
-              <!-- JavaScript จะเติมข้อมูลตรงนี้ -->
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-light d-lg-none" id="menuBtn">
+              <i class="bi bi-list"></i>
+            </button>
+            <div class="crumb">
+              Inventory <i class="bi bi-chevron-right mx-2"></i
+              ><b id="crumbTitle">QR Master</b>
             </div>
           </div>
-          <div class="floor-badge"><i class="fa-solid fa-cube"></i> 3D LIVE MODEL <span>•</span> DRAG TO ROTATE</div>
-          <div class="zoom-controls"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetView" aria-label="Reset view"><i class="fa-solid fa-rotate"></i></button></div>
-        </div>
-        <div class="rack-legend"><span><i class="legend-box healthy"></i> Healthy</span><span><i class="legend-box low"></i> Low Stock</span><span><i class="legend-box critical"></i> Critical</span><span class="hint">Select a rack in the 3D view to inspect location</span></div>
-      </article>
-
-      <div class="right-stack">
-        <article class="panel alerts-panel">
-          <div class="panel-heading dark"><div><i class="fa-solid fa-bell"></i><h2>Critical Alerts</h2></div><a href="#activity">View All <i class="fa-solid fa-arrow-right"></i></a></div>
-          <div class="alert-list">
-            <div class="alert-row"><span class="tag critical">CRITICAL</span><div><b>RM-001 Steel Coil</b><small>Out of Stock</small></div><time>Now</time></div>
-            <div class="alert-row"><span class="tag warning">WARNING</span><div><b>RM-245 Aluminium Sheet</b><small>Only 5 units left (Min. 50)</small></div><time>5 min ago</time></div>
-            <div class="alert-row"><span class="tag info">INFO</span><div><b>PO-2026-1687</b><small>Goods Received Successfully</small></div><time>8 min ago</time></div>
+          <div class="top-right">
+            <span class="ready"><span></span> System Ready</span>
+            <div class="avatar">AD</div>
           </div>
-        </article>
-        <article class="panel health-panel">
-          <div class="panel-heading dark"><div><i class="fa-solid fa-heart-pulse"></i><h2>Inventory Health</h2></div><a href="#process">View Details <i class="fa-solid fa-arrow-right"></i></a></div>
-          <div class="health-content"><div class="health-donut"><div><b>96.2%</b><small>Healthy</small></div></div><div class="health-legend"><p><i class="dot healthy"></i>Healthy <b>96.2%</b></p><p><i class="dot low"></i>Low Stock <b>2.1%</b></p><p><i class="dot critical"></i>Critical <b>1.7%</b></p></div></div>
-        </article>
+        </header>
+        <div class="content">
+          <section id="masterView">
+            <div class="heading">
+              <div>
+                <div class="eyebrow">INVENTORY IDENTIFICATION</div>
+                <h1>QR Code Master</h1>
+                <p class="sub">
+                  Create a unique QR identity for each Track / Batch and manage
+                  its storage location.
+                </p>
+              </div>
+              <button class="btn btn-primary px-4" id="newMasterBtn">
+                <i class="bi bi-plus-lg me-2"></i>Create New Master
+              </button>
+            </div>
+            <div class="stats">
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-collection"></i></div>
+                <div>
+                  <small>Total Master</small><strong id="statMaster">0</strong>
+                </div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
+                <div>
+                  <small>Active Locations</small
+                  ><strong id="statLocation">0</strong>
+                </div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                <div>
+                  <small>Total Weight</small
+                  ><strong id="statWeight">0.000</strong>
+                </div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon">
+                  <i class="bi bi-arrow-left-right"></i>
+                </div>
+                <div>
+                  <small>Movement Today</small
+                  ><strong id="statMovement">0</strong>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h5>
+                    <i class="bi bi-search me-2 text-primary"></i>Find Master
+                  </h5>
+                  <p>Search by Track, Batch, Location or QR ID</p>
+                </div>
+                <button class="btn btn-outline-primary btn-sm" id="scanOpenBtn">
+                  <i class="bi bi-camera me-1"></i> Scan QR
+                </button>
+              </div>
+              <div class="row g-2">
+                <div class="col-md-7">
+                  <input
+                    class="form-control"
+                    id="searchMaster"
+                    placeholder="Search Track No., Batch, Location..."
+                  />
+                </div>
+                <div class="col-md-3">
+                  <select class="form-select" id="filterLocation">
+                    <option value="">All Locations</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <button class="btn btn-light border w-100" id="clearSearch">
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h5>Master List</h5>
+                  <p>Each record has one permanent QR Code identity</p>
+                </div>
+                <button
+                  class="btn btn-outline-secondary btn-sm"
+                  id="exportMaster"
+                >
+                  <i class="bi bi-download me-1"></i>Export CSV
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>QR ID</th>
+                      <th>TRACK NO.</th>
+                      <th>BATCH</th>
+                      <th>LOCATION</th>
+                      <th class="text-end">WEIGHT</th>
+                      <th class="text-end">HEIGHT</th>
+                      <th>REMARK</th>
+                      <th class="text-center">ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody id="masterRows"></tbody>
+                </table>
+              </div>
+              <div class="small text-secondary mt-3" id="masterCount">
+                0 records
+              </div>
+            </div>
+            <div class="mobile-hint">
+              <i class="bi bi-phone me-2"></i
+              ><b>Mobile workflow:</b> เปิดหน้านี้บนมือถือ → กด Scan QR →
+              สแกนฉลาก → เปิดข้อมูล Master หรือบันทึก Movement ได้ทันที
+            </div>
+          </section>
+
+          <section id="movementView" class="hidden">
+            <div class="heading">
+              <div>
+                <div class="eyebrow">INVENTORY TRANSACTION</div>
+                <h1>Daily Movement</h1>
+                <p class="sub">
+                  Scan a Master QR Code and record daily stock / location
+                  movement.
+                </p>
+              </div>
+              <button class="btn btn-primary px-4" id="newMovementBtn">
+                <i class="bi bi-plus-lg me-2"></i>Record Movement
+              </button>
+            </div>
+            <div class="stats">
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-journal-text"></i></div>
+                <div>
+                  <small>Total Transactions</small
+                  ><strong id="moveTotal">0</strong>
+                </div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon">
+                  <i class="bi bi-box-arrow-in-down"></i>
+                </div>
+                <div><small>IN Today</small><strong id="moveIn">0</strong></div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-box-arrow-up"></i></div>
+                <div>
+                  <small>OUT Today</small><strong id="moveOut">0</strong>
+                </div>
+              </div>
+              <div class="stat">
+                <div class="stat-icon"><i class="bi bi-truck"></i></div>
+                <div>
+                  <small>Location Transfer</small
+                  ><strong id="moveTransfer">0</strong>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h5>Movement History</h5>
+                  <p>All transactions are linked to the Master QR ID</p>
+                </div>
+                <button class="btn btn-outline-primary btn-sm" id="scanMoveBtn">
+                  <i class="bi bi-qr-code-scan me-1"></i>Scan to Move
+                </button>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                  <input
+                    class="form-control"
+                    id="searchMovement"
+                    placeholder="Search Track, Batch or QR ID"
+                  />
+                </div>
+                <div class="col-md-3">
+                  <select class="form-select" id="filterMoveType">
+                    <option value="">All movement types</option>
+                    <option>IN</option>
+                    <option>OUT</option>
+                    <option>TRANSFER</option>
+                    <option>ADJUST</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <input type="date" class="form-control" id="filterMoveDate" />
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>DATE / TIME</th>
+                      <th>TRACK NO.</th>
+                      <th>BATCH</th>
+                      <th>TYPE</th>
+                      <th>FROM</th>
+                      <th>TO</th>
+                      <th class="text-end">WEIGHT</th>
+                      <th>REMARK</th>
+                    </tr>
+                  </thead>
+                  <tbody id="movementRows"></tbody>
+                </table>
+              </div>
+              <div class="small text-secondary mt-3" id="movementCount">
+                0 transactions
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Master modal -->
+    <div class="modal fade" id="masterModal" tabindex="-1">
+      <div
+        class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
+      >
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <div class="eyebrow">MASTER DATA</div>
+              <h5 class="modal-title" id="masterModalTitle">
+                Create New Master
+              </h5>
+            </div>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <form id="masterForm">
+            <div class="modal-body">
+              <input type="hidden" id="editId" />
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label required">Track No.</label
+                  ><input
+                    class="form-control"
+                    id="trackNo"
+                    required
+                    maxlength="80"
+                    placeholder="Enter Track number"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label required">Batch</label
+                  ><input
+                    class="form-control"
+                    id="batchNo"
+                    required
+                    maxlength="80"
+                    placeholder="Enter Batch number"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label required">Storage Location</label>
+                  <div class="row g-2">
+                    <div class="col-6 col-md">
+                      <input
+                        class="form-control"
+                        id="locWh"
+                        placeholder="Warehouse"
+                        required
+                      />
+                    </div>
+                    <div class="col-6 col-md">
+                      <input
+                        class="form-control"
+                        id="locZone"
+                        placeholder="Zone"
+                      />
+                    </div>
+                    <div class="col-6 col-md">
+                      <input
+                        class="form-control"
+                        id="locRack"
+                        placeholder="Rack"
+                      />
+                    </div>
+                    <div class="col-6 col-md">
+                      <input
+                        class="form-control"
+                        id="locLevel"
+                        placeholder="Level"
+                      />
+                    </div>
+                    <div class="col-12 col-md">
+                      <input
+                        class="form-control"
+                        id="locBin"
+                        placeholder="Bin"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-text">
+                    ตัวอย่าง WH01 / ZONE A / RACK 01 / LEVEL 02 / BIN 05
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label required">Weight (KG)</label
+                  ><input
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    class="form-control"
+                    id="weight"
+                    required
+                    placeholder="0.000"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Height (cm)</label
+                  ><input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    class="form-control"
+                    id="height"
+                    placeholder="0.0"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Remark</label
+                  ><textarea
+                    class="form-control"
+                    id="remark"
+                    rows="2"
+                    placeholder="Additional information..."
+                  ></textarea>
+                </div>
+              </div>
+              <div class="alert alert-light border small mt-3 mb-0">
+                <i class="bi bi-info-circle me-2 text-primary"></i>QR ID
+                จะถูกสร้างให้อัตโนมัติและคงเดิม แม้มีการย้าย Location
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-light"
+                data-bs-dismiss="modal"
+              >
+                Cancel</button
+              ><button class="btn btn-primary px-4" type="submit">
+                Save & Generate QR
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <section class="bottom-grid" id="process">
-      <article class="panel process-panel">
-        <div class="panel-heading dark"><div><i class="fa-solid fa-gears"></i><h2>Material Process Flow</h2></div><span class="live-caption">Real-Time Tracking</span></div>
-        <div class="process-flow">
-          <div class="process-step"><div class="process-icon"><i class="fa-solid fa-truck-fast"></i></div><b>Receiving</b><small>120 items</small></div><i class="flow-arrow fa-solid fa-arrow-right"></i>
-          <div class="process-step"><div class="process-icon"><i class="fa-solid fa-magnifying-glass"></i></div><b>Inspection</b><small>98 items</small></div><i class="flow-arrow fa-solid fa-arrow-right"></i>
-          <div class="process-step"><div class="process-icon"><i class="fa-solid fa-warehouse"></i></div><b>Storage</b><small>4,732 items</small></div><i class="flow-arrow fa-solid fa-arrow-right"></i>
-          <div class="process-step"><div class="process-icon"><i class="fa-solid fa-box-open"></i></div><b>Issuing</b><small>320 items</small></div>
+    <!-- QR detail modal -->
+    <div class="modal fade" id="qrModal" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <div class="eyebrow">MASTER QR LABEL</div>
+              <h5 class="modal-title">QR Code & Master Detail</h5>
+            </div>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-4 align-items-center">
+              <div class="col-md-6">
+                <div class="qr-preview" id="printArea">
+                  <div class="qr-paper">
+                    <div class="qr-brand">INVENTORY CONTROL</div>
+                    <div class="qr-id" id="labelTrack">TRACK</div>
+                    <div class="qr-code-box" id="qrCode"></div>
+                    <div class="qr-detail" id="labelDetails"></div>
+                    <div class="qr-brand mt-2" id="labelQrId"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <h6 class="fw-semibold">Master Information</h6>
+                <div id="qrDetailText" class="small text-secondary lh-lg"></div>
+                <div class="d-grid gap-2 mt-3">
+                  <button class="btn btn-primary" id="printQr">
+                    <i class="bi bi-printer me-2"></i>Print QR Label</button
+                  ><button class="btn btn-outline-primary" id="qrMakeMove">
+                    <i class="bi bi-arrow-left-right me-2"></i>Record Daily
+                    Movement
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </article>
-      <article class="panel movement-panel">
-        <div class="panel-heading dark"><div><i class="fa-solid fa-chart-column"></i><h2>Material Movement <span>(Today)</span></h2></div><a href="#activity">View Report <i class="fa-solid fa-arrow-right"></i></a></div>
-        <div class="movement-grid">
-          <div><i class="fa-solid fa-arrow-down movement-green"></i><small>Received</small><b>12.5 <em>T</em></b><span>▲ 12%</span></div>
-          <div><i class="fa-solid fa-arrow-right movement-blue"></i><small>Transferred</small><b>8.2 <em>T</em></b><span>▲ 8%</span></div>
-          <div><i class="fa-solid fa-arrow-up movement-purple"></i><small>Issued</small><b>9.1 <em>T</em></b><span>▲ 10%</span></div>
-          <div><i class="fa-solid fa-rotate-left movement-gray"></i><small>Returned</small><b>0.4 <em>T</em></b><span>▲ 2%</span></div>
-        </div>
-      </article>
-      <article class="panel activity-panel" id="activity">
-        <div class="panel-heading dark"><div><i class="fa-regular fa-clock"></i><h2>Recent Activities</h2></div><span class="live-feed">LIVE FEED</span></div>
-        <div class="activity-list">
-          <div><i class="activity-dot green"></i><time>10:41</time><b>RM-245</b><span>Issued</span><strong>250 kg</strong></div>
-          <div><i class="activity-dot red"></i><time>10:40</time><b>RM-001</b><span class="danger-text">Stock Alert</span><strong>0 left</strong></div>
-          <div><i class="activity-dot green"></i><time>10:38</time><b>RM-310</b><span>Received</span><strong>1,000 kg</strong></div>
-          <div><i class="activity-dot blue"></i><time>10:35</time><b>RM-120</b><span>Transferred</span><strong>B-01</strong></div>
-        </div>
-      </article>
-    </section>
-  </main>
-  <footer class="footer-bar"><div><span class="footer-slash"></span><b>Smarter Inventory. Stronger Operations.</b></div><span><i class="fa-solid fa-chart-simple"></i> GlobalTech Manufacturing <b>|</b> Industry 4.0 Ready</span></footer>
-</div>
+      </div>
+    </div>
 
-<div class="modal fade" id="rackModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered"><div class="modal-content rack-modal">
-    <div class="modal-header"><div><small>LOCATION INTELLIGENCE</small><h5 id="modalRackTitle">Rack A-01</h5></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-    <div class="modal-body"><div class="modal-stat"><span>Stock status</span><b id="modalStatus">Healthy</b></div><div class="modal-stat"><span>Material code</span><b id="modalMaterial">RM-100</b></div><div class="modal-stat"><span>Available quantity</span><b id="modalQty">1,250 kg</b></div><div class="modal-stat"><span>Capacity utilization</span><b id="modalCapacity">78%</b></div><div class="progress mt-3"><div id="capacityBar" class="progress-bar" style="width:78%"></div></div><p class="modal-note">Demo data • Connect your SQL / ERP source for live inventory values.</p></div>
-  </div></div>
-</div>
+    <!-- Movement modal -->
+    <div class="modal fade" id="movementModal" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <div class="eyebrow">DAILY TRANSACTION</div>
+              <h5 class="modal-title">Record Movement</h5>
+            </div>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <form id="movementForm">
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label class="form-label required">Master / Track No.</label
+                  ><select class="form-select" id="moveMaster" required>
+                    <option value="">Select Master</option>
+                  </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary w-100"
+                    id="scanFromMove"
+                  >
+                    <i class="bi bi-camera me-2"></i>Scan QR
+                  </button>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required">Movement Type</label
+                  ><select class="form-select" id="moveType" required>
+                    <option value="IN">IN - Receive</option>
+                    <option value="OUT">OUT - Issue</option>
+                    <option value="TRANSFER">TRANSFER - Move</option>
+                    <option value="ADJUST">ADJUST - Adjust</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label required">Weight (KG)</label
+                  ><input
+                    type="number"
+                    class="form-control"
+                    id="moveWeight"
+                    min="0"
+                    step="0.001"
+                    required
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Date / Time</label
+                  ><input
+                    type="datetime-local"
+                    class="form-control"
+                    id="moveDate"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">From Location</label
+                  ><input class="form-control" id="moveFrom" readonly />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" id="toLabel">To Location</label
+                  ><input
+                    class="form-control"
+                    id="moveTo"
+                    placeholder="Enter destination location"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Remark</label
+                  ><textarea
+                    class="form-control"
+                    id="moveRemark"
+                    rows="2"
+                    placeholder="Reason / reference / note"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-light"
+                data-bs-dismiss="modal"
+              >
+                Cancel</button
+              ><button type="submit" class="btn btn-primary px-4">
+                Save Movement
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script type="module" src="./js/app.js"></script>
-</body>
+    <!-- Scanner modal -->
+    <div class="modal fade" id="scannerModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Scan Master QR</h5>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="scan-frame" id="scanFrame">
+              <div class="text-center p-4">
+                <i class="bi bi-camera fs-1"></i>
+                <p class="mt-2 mb-0">Camera preview</p>
+              </div>
+              <video id="scanVideo" class="hidden" playsinline></video>
+            </div>
+            <p class="small text-secondary mt-3 mb-2">
+              หากกล้องไม่รองรับ สามารถกรอก QR ID หรือ Track No. ได้
+            </p>
+            <div class="input-group">
+              <input
+                class="form-control"
+                id="manualScan"
+                placeholder="QR ID / Track No."
+              /><button class="btn btn-primary" id="manualScanBtn">Open</button>
+            </div>
+            <div class="small text-danger mt-2" id="scanError"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const KEY_MASTER = "qr_inventory_masters_v1",
+        KEY_MOVES = "qr_inventory_movements_v1";
+      let masters = JSON.parse(localStorage.getItem(KEY_MASTER) || "[]"),
+        moves = JSON.parse(localStorage.getItem(KEY_MOVES) || "[]");
+      let currentQR = null,
+        scannerStream = null,
+        scanTarget = "detail";
+      // Bootstrap 5 Modal ต้องส่ง DOM element ไม่ใช่ selector string
+      const masterModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("masterModal"),
+      );
+      const qrModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("qrModal"),
+      );
+      const movementModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("movementModal"),
+      );
+      const scannerModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("scannerModal"),
+      );
+      const $ = (id) => document.getElementById(id),
+        fmt = (n) =>
+          Number(n || 0).toLocaleString("en-US", {
+            minimumFractionDigits: 3,
+            maximumFractionDigits: 3,
+          });
+      function save() {
+        localStorage.setItem(KEY_MASTER, JSON.stringify(masters));
+        localStorage.setItem(KEY_MOVES, JSON.stringify(moves));
+      }
+      function loc(m) {
+        return (
+          [m.wh, m.zone, m.rack, m.level, m.bin].filter(Boolean).join(" / ") ||
+          "-"
+        );
+      }
+      function makeId() {
+        return (
+          "QR-" +
+          Date.now().toString(36).toUpperCase() +
+          "-" +
+          Math.random().toString(36).slice(2, 6).toUpperCase()
+        );
+      }
+      function today() {
+        return new Date().toISOString().slice(0, 10);
+      }
+      function escapeHtml(s) {
+        return String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+      function render() {
+        const q = $("searchMaster").value.toLowerCase(),
+          lf = $("filterLocation").value;
+        const filtered = masters.filter(
+          (m) =>
+            (!q ||
+              [m.id, m.track, m.batch, loc(m), m.remark]
+                .join(" ")
+                .toLowerCase()
+                .includes(q)) &&
+            (!lf || loc(m) === lf),
+        );
+        $("masterRows").innerHTML = filtered.length
+          ? filtered
+              .map(
+                (m) =>
+                  `<tr><td><span class="badge-soft">${escapeHtml(m.id)}</span></td><td class="fw-semibold">${escapeHtml(m.track)}</td><td>${escapeHtml(m.batch)}</td><td>${escapeHtml(loc(m))}</td><td class="text-end">${fmt(m.weight)} KG</td><td class="text-end">${Number(m.height || 0).toLocaleString()} cm</td><td>${escapeHtml(m.remark || "-")}</td><td class="text-center text-nowrap"><button class="action-btn me-1" title="View QR" onclick="showQR('${m.id}')"><i class="bi bi-qr-code"></i></button><button class="action-btn me-1" title="Edit" onclick="editMaster('${m.id}')"><i class="bi bi-pencil"></i></button><button class="action-btn" title="Movement" onclick="openMovement('${m.id}')"><i class="bi bi-arrow-left-right"></i></button></td></tr>`,
+              )
+              .join("")
+          : '<tr><td colspan="8" class="empty">No master records. Create your first Master.</td></tr>';
+        $("masterCount").textContent =
+          `Showing ${filtered.length} of ${masters.length} records`;
+        const locations = [...new Set(masters.map(loc))];
+        $("filterLocation").innerHTML =
+          '<option value="">All Locations</option>' +
+          locations.map((x) => `<option>${escapeHtml(x)}</option>`).join("");
+        $("filterLocation").value = lf;
+        $("statMaster").textContent = masters.length;
+        $("statLocation").textContent = locations.length;
+        $("statWeight").textContent = fmt(
+          masters.reduce((a, m) => a + Number(m.weight || 0), 0),
+        );
+        $("statMovement").textContent = moves.filter(
+          (x) => x.date.slice(0, 10) === today(),
+        ).length;
+        const select = $("moveMaster"),
+          old = select.value;
+        select.innerHTML =
+          '<option value="">Select Master</option>' +
+          masters
+            .map(
+              (m) =>
+                `<option value="${m.id}">${escapeHtml(m.track)} · ${escapeHtml(m.batch)} · ${escapeHtml(loc(m))}</option>`,
+            )
+            .join("");
+        select.value = old;
+        renderMoves();
+      }
+      function renderMoves() {
+        const q = $("searchMovement").value.toLowerCase(),
+          type = $("filterMoveType").value,
+          date = $("filterMoveDate").value;
+        const rows = moves.filter((x) => {
+          const m = masters.find((a) => a.id === x.masterId);
+          return (
+            (!q ||
+              [x.masterId, m?.track, m?.batch]
+                .join(" ")
+                .toLowerCase()
+                .includes(q)) &&
+            (!type || x.type === type) &&
+            (!date || x.date.slice(0, 10) === date)
+          );
+        });
+        $("movementRows").innerHTML = rows.length
+          ? rows
+              .slice()
+              .reverse()
+              .map((x) => {
+                const m = masters.find((a) => a.id === x.masterId) || {};
+                return `<tr><td>${new Date(x.date).toLocaleString()}</td><td class="fw-semibold">${escapeHtml(m.track || "Deleted")}</td><td>${escapeHtml(m.batch || "-")}</td><td><span class="badge-soft ${x.type === "IN" ? "badge-green" : ""}">${x.type}</span></td><td>${escapeHtml(x.from || "-")}</td><td>${escapeHtml(x.to || "-")}</td><td class="text-end">${fmt(x.weight)} KG</td><td>${escapeHtml(x.remark || "-")}</td></tr>`;
+              })
+              .join("")
+          : '<tr><td colspan="8" class="empty">No movement transactions found.</td></tr>';
+        $("movementCount").textContent = `${rows.length} transactions`;
+        $("moveTotal").textContent = moves.length;
+        const t = moves.filter((x) => x.date.slice(0, 10) === today());
+        $("moveIn").textContent = t.filter((x) => x.type === "IN").length;
+        $("moveOut").textContent = t.filter((x) => x.type === "OUT").length;
+        $("moveTransfer").textContent = t.filter(
+          (x) => x.type === "TRANSFER",
+        ).length;
+      }
+      function resetMaster() {
+        $("masterForm").reset();
+        $("editId").value = "";
+        $("masterModalTitle").textContent = "Create New Master";
+      }
+      $("newMasterBtn").onclick = () => {
+        resetMaster();
+        masterModal.show();
+      };
+      $("masterForm").onsubmit = (e) => {
+        e.preventDefault();
+        const id = $("editId").value || makeId();
+        const existing = masters.find((m) => m.id === id);
+        const m = {
+          id,
+          track: $("trackNo").value.trim(),
+          batch: $("batchNo").value.trim(),
+          wh: $("locWh").value.trim(),
+          zone: $("locZone").value.trim(),
+          rack: $("locRack").value.trim(),
+          level: $("locLevel").value.trim(),
+          bin: $("locBin").value.trim(),
+          weight: Number($("weight").value),
+          height: Number($("height").value || 0),
+          remark: $("remark").value.trim(),
+          created: existing?.created || new Date().toISOString(),
+        };
+        if (
+          masters.some(
+            (x) => x.id !== id && x.track === m.track && x.batch === m.batch,
+          )
+        ) {
+          alert("Track No. + Batch นี้มีอยู่แล้ว");
+          return;
+        }
+        if (existing) Object.assign(existing, m);
+        else masters.push(m);
+        save();
+        render();
+        masterModal.hide();
+        showQR(id);
+      };
+      function editMaster(id) {
+        const m = masters.find((x) => x.id === id);
+        if (!m) return;
+        resetMaster();
+        $("editId").value = m.id;
+        $("masterModalTitle").textContent = "Edit Master";
+        $("trackNo").value = m.track;
+        $("batchNo").value = m.batch;
+        $("locWh").value = m.wh;
+        $("locZone").value = m.zone;
+        $("locRack").value = m.rack;
+        $("locLevel").value = m.level;
+        $("locBin").value = m.bin;
+        $("weight").value = m.weight;
+        $("height").value = m.height;
+        $("remark").value = m.remark;
+        masterModal.show();
+      }
+      function showQR(id) {
+        const m = masters.find((x) => x.id === id);
+        if (!m) return;
+        currentQR = id;
+        $("labelTrack").textContent = m.track;
+        $("labelDetails").innerHTML =
+          `BATCH: ${escapeHtml(m.batch)}<br>LOCATION: ${escapeHtml(loc(m))}<br>WEIGHT: ${fmt(m.weight)} KG · HEIGHT: ${m.height} cm`;
+        $("labelQrId").textContent = m.id;
+        $("qrDetailText").innerHTML =
+          `<b>Track No.:</b> ${escapeHtml(m.track)}<br><b>Batch:</b> ${escapeHtml(m.batch)}<br><b>Location:</b> ${escapeHtml(loc(m))}<br><b>Weight:</b> ${fmt(m.weight)} KG<br><b>Height:</b> ${m.height} cm<br><b>Remark:</b> ${escapeHtml(m.remark || "-")}<br><b>QR ID:</b> ${m.id}`;
+        $("qrCode").innerHTML = "";
+        if (typeof QRCode === "undefined") {
+          $("qrCode").innerHTML =
+            '<div class="small text-danger">โหลด QR Code library ไม่สำเร็จ กรุณาตรวจสอบ Internet หรือ CDN</div>';
+        } else {
+          new QRCode($("qrCode"), {
+            text: JSON.stringify({ id: m.id }),
+            width: 150,
+            height: 150,
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+        }
+        qrModal.show();
+      }
+      window.showQR = showQR;
+      window.editMaster = editMaster;
+      $("printQr").onclick = () => window.print();
+      $("qrMakeMove").onclick = () => {
+        qrModal.hide();
+        openMovement(currentQR);
+      };
+      function openMovement(id = "") {
+        $("movementForm").reset();
+        $("moveDate").value = new Date().toISOString().slice(0, 16);
+        $("moveMaster").value = id || "";
+        updateMoveFrom();
+        movementModal.show();
+      }
+      window.openMovement = openMovement;
+      $("newMovementBtn").onclick = () => openMovement();
+      $("moveMaster").onchange = updateMoveFrom;
+      function updateMoveFrom() {
+        const m = masters.find((x) => x.id === $("moveMaster").value);
+        $("moveFrom").value = m ? loc(m) : "";
+        $("moveWeight").value = m ? m.weight : "";
+      }
+      $("moveType").onchange = () => {
+        $("toLabel").textContent =
+          $("moveType").value === "TRANSFER"
+            ? "Destination Location"
+            : "To Location";
+        $("moveTo").placeholder =
+          $("moveType").value === "TRANSFER"
+            ? "Enter new location"
+            : "Optional location / reference";
+      };
+      $("movementForm").onsubmit = (e) => {
+        e.preventDefault();
+        const m = masters.find((x) => x.id === $("moveMaster").value);
+        if (!m) {
+          alert("Please select a Master");
+          return;
+        }
+        const type = $("moveType").value,
+          dest = $("moveTo").value.trim();
+        if (type === "TRANSFER" && !dest) {
+          alert("Please enter destination location");
+          return;
+        }
+        const tx = {
+          id: "MV-" + Date.now(),
+          masterId: m.id,
+          type,
+          weight: Number($("moveWeight").value),
+          date: $("moveDate").value
+            ? new Date($("moveDate").value).toISOString()
+            : new Date().toISOString(),
+          from: loc(m),
+          to: dest || (type === "IN" ? loc(m) : "-"),
+          remark: $("moveRemark").value.trim(),
+        };
+        moves.push(tx);
+        if (type === "TRANSFER") {
+          const p = dest.split("/").map((s) => s.trim());
+          m.wh = p[0] || m.wh;
+          m.zone = p[1] || "";
+          m.rack = p[2] || "";
+          m.level = p[3] || "";
+          m.bin = p[4] || "";
+        }
+        if (type === "ADJUST") m.weight = tx.weight;
+        if (type === "IN") m.weight += tx.weight;
+        if (type === "OUT") m.weight = Math.max(0, m.weight - tx.weight);
+        save();
+        render();
+        movementModal.hide();
+        alert("Movement saved successfully");
+      };
+      function openScanner(target = "detail") {
+        scanTarget = target;
+        $("manualScan").value = "";
+        $("scanError").textContent = "";
+        scannerModal.show();
+        startCamera();
+      }
+      $("scanOpenBtn").onclick = () => openScanner("detail");
+      $("scanMoveBtn").onclick = () => openScanner("move");
+      $("scanFromMove").onclick = () => openScanner("move");
+      async function startCamera() {
+        const video = $("scanVideo");
+        if (!("BarcodeDetector" in window)) {
+          $("scanError").textContent =
+            "Browser does not support camera QR detection. Use manual input below.";
+          return;
+        }
+        try {
+          scannerStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+          });
+          video.srcObject = scannerStream;
+          video.classList.remove("hidden");
+          await video.play();
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          const scan = async () => {
+            if (!scannerStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length) {
+                handleScanned(codes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+            requestAnimationFrame(scan);
+          };
+          scan();
+        } catch (e) {
+          $("scanError").textContent =
+            "Cannot access camera. Please allow camera permission or enter QR ID manually.";
+        }
+      }
+      function stopCamera() {
+        if (scannerStream) {
+          scannerStream.getTracks().forEach((t) => t.stop());
+          scannerStream = null;
+        }
+        $("scanVideo").classList.add("hidden");
+      }
+      function handleScanned(raw) {
+        let id = raw;
+        try {
+          const obj = JSON.parse(raw);
+          id = obj.id || raw;
+        } catch (e) {}
+        let m = masters.find((x) => x.id === id || x.track === id);
+        if (!m) {
+          $("scanError").textContent = "ไม่พบ Master นี้ในระบบ";
+          return;
+        }
+        stopCamera();
+        scannerModal.hide();
+        if (scanTarget === "move") openMovement(m.id);
+        else showQR(m.id);
+      }
+      $("manualScanBtn").onclick = () =>
+        handleScanned($("manualScan").value.trim());
+      $("manualScan").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleScanned(e.target.value.trim());
+      });
+      $("scannerModal").addEventListener("hidden.bs.modal", stopCamera);
+      $("searchMaster").oninput = render;
+      $("filterLocation").onchange = render;
+      $("clearSearch").onclick = () => {
+        $("searchMaster").value = "";
+        $("filterLocation").value = "";
+        render();
+      };
+      $("searchMovement").oninput = renderMoves;
+      $("filterMoveType").onchange = renderMoves;
+      $("filterMoveDate").onchange = renderMoves;
+      $("exportMaster").onclick = () =>
+        downloadCSV(
+          "qr-master.csv",
+          [
+            "QR ID",
+            "Track No",
+            "Batch",
+            "Warehouse",
+            "Zone",
+            "Rack",
+            "Level",
+            "Bin",
+            "Location",
+            "Weight KG",
+            "Height cm",
+            "Remark",
+          ],
+          masters.map((m) => [
+            m.id,
+            m.track,
+            m.batch,
+            m.wh,
+            m.zone,
+            m.rack,
+            m.level,
+            m.bin,
+            loc(m),
+            m.weight,
+            m.height,
+            m.remark,
+          ]),
+        );
+      function downloadCSV(name, headers, rows) {
+        const csv = [headers, ...rows]
+          .map((r) =>
+            r
+              .map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"')
+              .join(","),
+          )
+          .join("\r\n");
+        const blob = new Blob(["\ufeff" + csv], {
+          type: "text/csv;charset=utf-8",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+      document.querySelectorAll(".side-link[data-view]").forEach(
+        (a) =>
+          (a.onclick = () => {
+            document
+              .querySelectorAll(".side-link")
+              .forEach((x) => x.classList.remove("active"));
+            a.classList.add("active");
+            const v = a.dataset.view;
+            $("masterView").classList.toggle("hidden", v !== "master");
+            $("movementView").classList.toggle("hidden", v !== "movement");
+            $("crumbTitle").textContent =
+              v === "master" ? "QR Master" : "Daily Movement";
+            $("sidebar").classList.remove("show");
+          }),
+      );
+      $("menuBtn").onclick = () => $("sidebar").classList.toggle("show");
+      render();
+    </script>
+  </body>
 </html>
