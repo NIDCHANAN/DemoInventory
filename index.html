@@ -1482,10 +1482,15 @@
           m.rack = p[2] || "";
           m.level = p[3] || "";
           m.bin = p[4] || "";
+          m.rackOut = false;
         }
         if (type === "ADJUST") m.weight = tx.weight;
         if (type === "IN") m.weight += tx.weight;
-        if (type === "OUT") m.weight = Math.max(0, m.weight - tx.weight);
+        if (type === "OUT") {
+          m.weight = Math.max(0, m.weight - tx.weight);
+          m.rackOut = true;
+        }
+        if (type === "IN") m.rackOut = false;
         save();
         publishMovement(tx, m);
         render();
