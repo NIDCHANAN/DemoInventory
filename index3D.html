@@ -330,6 +330,7 @@
 
     /* ===== CONFIG ===== */
     const MASTER_KEY = window.RACK_MASTER_STORAGE_KEY || 'gtRackMaterials_v1';
+    const QR_MASTER_KEY = 'qr_inventory_masters_v1';
     const ROW = (new URLSearchParams(location.search).get('row') || 'A').toUpperCase(); // ?row=B
     const BAYS = 3;    // racks per row  (A-01..A-03)
     const LEVELS = 3;    // levels per rack
@@ -342,6 +343,8 @@
     const MOVEMENT_EVENT_KEY = 'inventory_movement_event_v1';
     let movementAlertTimer = null;
     let speechPauseTimer = null;
+    let voiceWaitTimer = null;
+    let voiceChangeHandler = null;
 
     function rowOfLocation(location) {
       const match = String(location || '').match(/(?:^|[^A-Za-z])([A-Za-z])\s*[-_ ]?\s*0*(\d+)/);
@@ -394,19 +397,52 @@
       if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
         clearTimeout(speechPauseTimer);
-        let partIndex = 0;
-        const speakNextPart = () => {
-          if (partIndex >= speechParts.length) return;
-          const voice = new SpeechSynthesisUtterance(speechParts[partIndex++]);
-          voice.lang = 'th-TH';
-          voice.rate = 0.72;
-          voice.pitch = 1;
-          voice.onend = () => {
-            speechPauseTimer = setTimeout(speakNextPart, 500);
+        clearTimeout(voiceWaitTimer);
+        if (voiceChangeHandler) {
+          speechSynthesis.removeEventListener('voiceschanged', voiceChangeHandler);
+          voiceChangeHandler = null;
+        }
+        const speakParts = () => {
+          const thaiVoice = speechSynthesis.getVoices().find(voice =>
+            /^th(?:-|_)/i.test(voice.lang)
+          );
+          let partIndex = 0;
+          const speakNextPart = () => {
+            if (partIndex >= speechParts.length) return;
+            const utterance = new SpeechSynthesisUtterance(speechParts[partIndex++]);
+            utterance.lang = 'th-TH';
+            utterance.rate = 0.72;
+            utterance.pitch = 1;
+            if (thaiVoice) utterance.voice = thaiVoice;
+            utterance.onend = () => {
+              speechPauseTimer = setTimeout(speakNextPart, 500);
+            };
+            utterance.onerror = error => {
+              console.error('Movement speech failed:', error.error);
+            };
+            speechSynthesis.speak(utterance);
           };
-          speechSynthesis.speak(voice);
+          speakNextPart();
         };
-        speakNextPart();
+        if (speechSynthesis.getVoices().length) {
+          speakParts();
+        } else {
+          voiceChangeHandler = () => {
+            if (!speechSynthesis.getVoices().length) return;
+            speechSynthesis.removeEventListener('voiceschanged', voiceChangeHandler);
+            voiceChangeHandler = null;
+            clearTimeout(voiceWaitTimer);
+            speakParts();
+          };
+          speechSynthesis.addEventListener('voiceschanged', voiceChangeHandler);
+          voiceWaitTimer = setTimeout(() => {
+            if (voiceChangeHandler) {
+              speechSynthesis.removeEventListener('voiceschanged', voiceChangeHandler);
+              voiceChangeHandler = null;
+            }
+            speakParts();
+          }, 1500);
+        }
       }
     }
 
@@ -424,9 +460,57 @@
 
     function loadRecords() {
       const raw = parse(localStorage.getItem(MASTER_KEY) || 'null');
-      if (Array.isArray(raw)) return raw;
-      if (raw && typeof raw === 'object') for (const k of ['materials', 'items', 'records', 'data', 'stock', 'master']) if (Array.isArray(raw[k])) return raw[k];
-      return [];
+      let rackRecords = [];
+      if (Array.isArray(raw)) rackRecords = raw;
+      else if (raw && typeof raw === 'object') {
+        for (const k of ['materials', 'items', 'records', 'data', 'stock', 'master']) {
+          if (Array.isArray(raw[k])) {
+            rackRecords = raw[k];
+            break;
+          }
+        }
+      }
+
+      const qrMasters = parse(localStorage.getItem(QR_MASTER_KEY) || '[]');
+      if (!Array.isArray(qrMasters) || !qrMasters.length) return rackRecords;
+      const identity = record => {
+        const material = String(pick(record, [
+          'materialId', 'materialID', 'materialCode', 'material', 'code',
+          'sku', 'track', 'trackNo'
+        ])).trim().toUpperCase();
+        const batch = String(pick(record, [
+          'batch', 'Batch', 'batchNo', 'batchNumber', 'lot', 'lotNo'
+        ])).trim().toUpperCase();
+        return material && batch ? `${material}::${batch}` : '';
+      };
+      const qrIdentities = new Set(qrMasters.map(identity).filter(Boolean));
+      const qrRecords = qrMasters
+        .filter(master => !master.rackOut)
+        .map(master => {
+          const zone = String(master.zone || '').trim().replace(/^ZONE\s*/i, '');
+          const rack = String(master.rack || '').trim().replace(/^RACK\s*/i, '');
+          const warehouse = String(master.wh || '').trim();
+          const directRack = warehouse.match(/^([A-Z])\s*[-_ ]?\s*0*(\d+)$/i) ||
+            rack.match(/^([A-Z])\s*[-_ ]?\s*0*(\d+)$/i);
+          const location = directRack
+            ? `${directRack[1].toUpperCase()}-${pad(Number(directRack[2]))}`
+            : /^[A-Z]$/i.test(zone) && /^\d+$/.test(rack)
+              ? `${zone.toUpperCase()}-${pad(Number(rack))}`
+              : '';
+          return {
+            materialId: master.track,
+            batch: master.batch,
+            weight: master.weight,
+            location,
+            level: num(master.level),
+            position: num(master.bin),
+            receivedAt: master.created || master.createdAt || ''
+          };
+        });
+      return [
+        ...rackRecords.filter(record => !qrIdentities.has(identity(record))),
+        ...qrRecords
+      ];
     }
     function norm(r) {
       const loc = String(pick(r, ['location', 'Location', 'storageLocation', 'rack', 'rackLocation', 'bin', 'binLocation']));
@@ -467,7 +551,10 @@
     const ageCls = d => d === null ? '' : d >= 60 ? ' vold' : d >= 30 ? ' old' : '';
 
     function build() {
-      let recs = loadRecords(); const isDemo = !recs.length;
+      let recs = loadRecords();
+      const qrMasters = parse(localStorage.getItem(QR_MASTER_KEY) || '[]');
+      const hasQrInventory = Array.isArray(qrMasters) && qrMasters.length > 0;
+      const isDemo = !recs.length && !hasQrInventory;
       if (isDemo) recs = demoData();
       recs = recs.map(norm).filter(r => { const k = rackOf(r.loc); return k && k.row === ROW && k.n >= 1 && k.n <= BAYS; })
         .sort((a, b) => new Date(a.received) - new Date(b.received));
@@ -710,7 +797,7 @@
     refresh(); setInterval(refresh, REFRESH_MS);
     setInterval(() => { if (spots.length) { spotIdx = (spotIdx + 1) % spots.length; showSpot(); } }, SPOT_MS);
     addEventListener('storage', e => {
-      if (e.key === MASTER_KEY) refresh();
+      if (e.key === MASTER_KEY || e.key === QR_MASTER_KEY) refresh();
       if (e.key === MOVEMENT_EVENT_KEY) {
         try { announceMovement(JSON.parse(e.newValue || 'null')); } catch (err) {}
         refresh();
