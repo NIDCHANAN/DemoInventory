@@ -264,6 +264,38 @@
     .spot .ln b {
       color: #fff
     }
+
+    #movementAlert {
+      position: fixed;
+      left: 50%;
+      bottom: 3vh;
+      z-index: 100;
+      min-width: min(720px, 80vw);
+      max-width: 90vw;
+      transform: translate(-50%, 140%);
+      opacity: 0;
+      border: 2px solid var(--cy);
+      border-radius: 14px;
+      background: rgba(5, 25, 46, .96);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+      padding: 12px 18px;
+      text-align: center;
+      font-size: clamp(16px, 1.5vw, 28px);
+      font-weight: 900;
+      transition: .35s ease;
+    }
+
+    #movementAlert.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    #movementAlert small {
+      display: block;
+      margin-top: 3px;
+      color: var(--mut);
+      font-size: .55em;
+    }
   </style>
 </head>
 
@@ -290,8 +322,10 @@
   </div>
 
   <div class="cards" id="cards"></div>
+  <div id="movementAlert" role="status" aria-live="assertive"></div>
 
   <script type="module">
+    localStorage.setItem('Moniter', 'THGR');  // for rack-monitor.js to detect this page
     import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
     /* ===== CONFIG ===== */
@@ -305,6 +339,62 @@
     /* ===== DATA HELPERS ===== */
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const MOVEMENT_EVENT_KEY = 'inventory_movement_event_v1';
+    let movementAlertTimer = null;
+
+    function rowOfLocation(location) {
+      const match = String(location || '').match(/(?:^|[^A-Za-z])([A-Za-z])\s*[-_ ]?\s*0*(\d+)/);
+      return match ? match[1].toUpperCase() : '';
+    }
+
+    function movementSpeech(event) {
+      const actionMap = {
+        '261': 'เบิกออก',
+        '262': 'รับคืนเข้า',
+        '311_IN': 'โอนรับเข้า',
+        '311_OUT': 'โอนออก',
+        'OTHER_IN': 'รับสินค้าเข้า',
+        'OTHER_OUT': 'เบิกสินค้าออก',
+        'POST': 'มีการเคลื่อนไหว',
+        'REVERSE': 'มีการย้อนรายการ'
+      };
+      const action = actionMap[event.type] || actionMap[event.action] || 'มีการเคลื่อนไหว';
+      const location = event.transferTo || event.location || 'ไม่มีระบุสถานที่';
+      return `${action} Batch ${event.batch || '-'} จำนวน ${Number(event.quantity || 0).toLocaleString('th-TH')} กิโลกรัม ไปยัง ${location}`;
+    }
+
+    function announceMovement(event) {
+      if (!event) return;
+      const affectedLocations = [event.location, event.transferFrom, event.transferTo];
+      const affectsThisRow = affectedLocations.some(location => rowOfLocation(location) === ROW);
+      if (!affectsThisRow) return;
+
+      const message = movementSpeech(event);
+      $('movementAlert').innerHTML =
+        `${esc(event.action === 'REVERSE' ? 'REVERSE MOVEMENT' : event.label || 'MOVEMENT')} ` +
+        `· ${esc(event.batch || '-')} · ${Number(event.quantity || 0).toLocaleString()} KG` +
+        `<small>${esc(event.transferTo || event.location || '-')} · ${esc(event.remark || '')}</small>`;
+      $('movementAlert').classList.add('show');
+      clearTimeout(movementAlertTimer);
+      movementAlertTimer = setTimeout(() => $('movementAlert').classList.remove('show'), 9000);
+
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const voice = new SpeechSynthesisUtterance(message);
+        voice.lang = 'th-TH';
+        voice.rate = 0.92;
+        voice.pitch = 1;
+        speechSynthesis.speak(voice);
+      }
+    }
+
+    function readMovementEvent() {
+      try {
+        const event = JSON.parse(localStorage.getItem(MOVEMENT_EVENT_KEY) || 'null');
+        if (!event || !event.timestamp) return;
+        if (Date.now() - new Date(event.timestamp).getTime() <= 30000) announceMovement(event);
+      } catch (err) {}
+    }
     const parse = raw => { try { return JSON.parse(raw); } catch { return null; } };
     const pick = (o, ks) => { for (const k of ks) { const v = o && o[k]; if (v !== undefined && v !== null && String(v).trim() !== '') return v; } return ''; };
     const num = v => { const n = Number(String(v ?? '').replace(/,/g, '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
@@ -597,7 +687,14 @@
     tick(); setInterval(tick, 1000);
     refresh(); setInterval(refresh, REFRESH_MS);
     setInterval(() => { if (spots.length) { spotIdx = (spotIdx + 1) % spots.length; showSpot(); } }, SPOT_MS);
-    addEventListener('storage', e => { if (e.key === MASTER_KEY) refresh(); });
+    addEventListener('storage', e => {
+      if (e.key === MASTER_KEY) refresh();
+      if (e.key === MOVEMENT_EVENT_KEY) {
+        try { announceMovement(JSON.parse(e.newValue || 'null')); } catch (err) {}
+        refresh();
+      }
+    });
+    readMovementEvent();
   </script>
 </body>
 
