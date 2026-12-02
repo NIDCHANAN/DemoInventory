@@ -355,6 +355,10 @@
         '311_OUT': 'โอนออก',
         'OTHER_IN': 'รับสินค้าเข้า',
         'OTHER_OUT': 'เบิกสินค้าออก',
+        'IN': 'รับสินค้าเข้า',
+        'OUT': 'เบิกออก',
+        'TRANSFER': 'ย้ายตำแหน่ง',
+        'ADJUST': 'ปรับยอด',
         'POST': 'มีการเคลื่อนไหว',
         'REVERSE': 'มีการย้อนรายการ'
       };
@@ -366,7 +370,10 @@
     function announceMovement(event) {
       if (!event) return;
       const affectedLocations = [event.location, event.transferFrom, event.transferTo];
-      const affectsThisRow = affectedLocations.some(location => rowOfLocation(location) === ROW);
+      const affectsThisRow =
+        event.row === ROW ||
+        event.toRow === ROW ||
+        affectedLocations.some(location => rowOfLocation(location) === ROW);
       if (!affectsThisRow) return;
 
       const message = movementSpeech(event);
