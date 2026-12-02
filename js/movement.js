@@ -16,6 +16,30 @@
 
   function id() { return DB.makeId ? DB.makeId() : "mv-" + Date.now(); }
   function typeInfo(type) { return TYPE_INFO[type] || { label: type || "Unknown", effect: 0, direction: "NONE" }; }
+  function publishMovementEvent(movement, action) {
+    const info = typeInfo(movement.type);
+    const destination = movement.transferTo || movement.location || "";
+    const event = {
+      id: movement.id,
+      action,
+      type: movement.type,
+      direction: info.direction,
+      label: info.label,
+      materialNo: movement.materialNo || "",
+      batch: movement.batch || "",
+      quantity: Number(movement.quantity || 0),
+      location: movement.location || "",
+      transferFrom: movement.transferFrom || "",
+      transferTo: destination,
+      remark: movement.remark || "",
+      timestamp: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem("inventory_movement_event_v1", JSON.stringify(event));
+    } catch (err) {
+      console.warn("Cannot publish movement event:", err);
+    }
+  }
   function isEffective(m) { return m.status === "POSTED"; }
   function isReversal(m) { return !!m.reversalOf; }
   function signedQty(m) { return typeInfo(m.type).effect * Number(m.quantity || 0); }
@@ -175,6 +199,7 @@
     movement.postedAt = new Date().toISOString();
     movement.postedBy = "Admin";
     DB.persistDB();
+    publishMovementEvent(movement, "POST");
     return { ok: true, movement };
   }
 
@@ -231,6 +256,7 @@
     original.reversedBy = "Admin";
     original.status = "REVERSED";
     DB.persistDB();
+    publishMovementEvent(inverse, "REVERSE");
     return { ok: true, original, reversal: inverse };
   }
 
