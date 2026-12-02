@@ -17,6 +17,7 @@
       rel="stylesheet"
     />
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <style>
       :root {
         --navy: #082f6b;
@@ -1093,14 +1094,20 @@
           </div>
           <div class="modal-body">
             <div class="scan-frame" id="scanFrame">
-              <div class="text-center p-4">
+              <div class="text-center p-4" id="scanPlaceholder">
                 <i class="bi bi-camera fs-1"></i>
-                <p class="mt-2 mb-0">Camera preview</p>
+                <p class="mt-2 mb-0">กำลังเตรียมกล้อง...</p>
               </div>
-              <video id="scanVideo" class="hidden" playsinline></video>
+              <video
+                id="scanVideo"
+                class="hidden"
+                playsinline
+                muted
+                autoplay
+              ></video>
             </div>
             <p class="small text-secondary mt-3 mb-2">
-              หากกล้องไม่รองรับ สามารถกรอก QR ID หรือ Track No. ได้
+              หากเปิดผ่านมือถือ ต้องใช้ HTTPS หรือ localhost และอนุญาตการใช้กล้อง
             </p>
             <div class="input-group">
               <input
@@ -1123,6 +1130,7 @@
         moves = JSON.parse(localStorage.getItem(KEY_MOVES) || "[]");
       let currentQR = null,
         scannerStream = null,
+        scanAnimationId = null,
         scanTarget = "detail";
       // Bootstrap 5 Modal ต้องส่ง DOM element ไม่ใช่ selector string
       const masterModal = bootstrap.Modal.getOrCreateInstance(
@@ -1152,6 +1160,50 @@
           [m.wh, m.zone, m.rack, m.level, m.bin].filter(Boolean).join(" / ") ||
           "-"
         );
+      }
+      function movementRow(zone, rack, warehouse) {
+        const rackValue = String(rack || "").trim();
+        const rackMatch = rackValue.match(/^([A-Z])\s*[-_ ]?\s*0*\d+$/i);
+        if (rackMatch) return rackMatch[1].toUpperCase();
+        const zoneMatch = String(zone || "").trim().match(/^(?:ZONE\s*)?([A-Z])$/i);
+        if (zoneMatch && /^(?:RACK\s*)?\d+$/i.test(rackValue)) {
+          return zoneMatch[1].toUpperCase();
+        }
+        const warehouseMatch = String(warehouse || "").trim().match(/^([A-Z])\s*[-_ ]?\s*0*\d+$/i);
+        return warehouseMatch ? warehouseMatch[1].toUpperCase() : "";
+      }
+      function publishMovement(tx, master) {
+        const destinationParts = tx.to.split("/").map((part) => part.trim());
+        const destinationZone = destinationParts[1] || "";
+        const destinationRack = destinationParts[2] || "";
+        const event = {
+          id: tx.id,
+          action: "POST",
+          type: tx.type,
+          label: `${tx.type} Movement`,
+          batch: master.batch,
+          materialNo: master.track,
+          quantity: tx.weight,
+          location: tx.from,
+          transferFrom: tx.from,
+          transferTo: tx.to === "-" ? "" : tx.to,
+          row: tx.fromRow,
+          toRow: movementRow(
+            destinationZone,
+            destinationRack,
+            destinationParts[0],
+          ),
+          remark: tx.remark,
+          timestamp: new Date().toISOString(),
+        };
+        try {
+          localStorage.setItem(
+            "inventory_movement_event_v1",
+            JSON.stringify(event),
+          );
+        } catch (error) {
+          console.error("ไม่สามารถแจ้ง Movement ไปยังหน้าจอ 3D ได้", error);
+        }
       }
       function makeId() {
         return (
@@ -1419,6 +1471,7 @@
             : new Date().toISOString(),
           from: loc(m),
           to: dest || (type === "IN" ? loc(m) : "-"),
+          fromRow: movementRow(m.zone, m.rack, m.wh),
           remark: $("moveRemark").value.trim(),
         };
         moves.push(tx);
@@ -1434,6 +1487,7 @@
         if (type === "IN") m.weight += tx.weight;
         if (type === "OUT") m.weight = Math.max(0, m.weight - tx.weight);
         save();
+        publishMovement(tx, m);
         render();
         movementModal.hide();
         alert("Movement saved successfully");
@@ -1443,49 +1497,101 @@
         $("manualScan").value = "";
         $("scanError").textContent = "";
         scannerModal.show();
-        startCamera();
       }
       $("scanOpenBtn").onclick = () => openScanner("detail");
       $("scanMoveBtn").onclick = () => openScanner("move");
       $("scanFromMove").onclick = () => openScanner("move");
       async function startCamera() {
         const video = $("scanVideo");
-        if (!("BarcodeDetector" in window)) {
-          $("scanError").textContent =
-            "Browser does not support camera QR detection. Use manual input below.";
+        if (scannerStream) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          $("scanError").textContent = window.isSecureContext
+            ? "เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง กรุณาใช้ Chrome, Edge หรือ Safari รุ่นปัจจุบัน"
+            : "เบราว์เซอร์บล็อกกล้องเพราะหน้านี้ไม่ใช่ HTTPS กรุณาเปิดผ่าน HTTPS หรือ localhost";
           return;
         }
         try {
           scannerStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" },
+            audio: false,
+            video: { facingMode: { ideal: "environment" } },
           });
+          if (!$("scannerModal").classList.contains("show")) {
+            stopCamera();
+            return;
+          }
           video.srcObject = scannerStream;
+          video.muted = true;
           video.classList.remove("hidden");
+          $("scanPlaceholder").classList.add("hidden");
           await video.play();
-          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          const detector =
+            "BarcodeDetector" in window
+              ? new BarcodeDetector({ formats: ["qr_code"] })
+              : null;
+          const canvas = document.createElement("canvas");
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          if (!detector && typeof jsQR !== "function") {
+            throw new Error("ไม่สามารถโหลดตัวอ่าน QR Code ได้ กรุณาตรวจสอบอินเทอร์เน็ต");
+          }
           const scan = async () => {
             if (!scannerStream) return;
             try {
-              const codes = await detector.detect(video);
-              if (codes.length) {
-                handleScanned(codes[0].rawValue);
-                return;
+              if (video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+                if (detector) {
+                  const codes = await detector.detect(video);
+                  if (codes.length) {
+                    handleScanned(codes[0].rawValue);
+                    return;
+                  }
+                } else {
+                  const scale = Math.min(1, 800 / video.videoWidth);
+                  canvas.width = Math.round(video.videoWidth * scale);
+                  canvas.height = Math.round(video.videoHeight * scale);
+                  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+                  const code = jsQR(image.data, image.width, image.height);
+                  if (code) {
+                    handleScanned(code.data);
+                    return;
+                  }
+                }
               }
-            } catch (e) {}
-            requestAnimationFrame(scan);
+            } catch (error) {
+              $("scanError").textContent =
+                `อ่าน QR ไม่สำเร็จ: ${error.message || "กรุณาลองใหม่"}`;
+              stopCamera();
+              return;
+            }
+            scanAnimationId = requestAnimationFrame(scan);
           };
           scan();
-        } catch (e) {
+        } catch (error) {
+          stopCamera();
+          const cameraErrors = {
+            NotAllowedError: "ไม่ได้รับอนุญาตใช้กล้อง กรุณากดอนุญาต Camera ในการตั้งค่าเว็บไซต์",
+            NotFoundError: "ไม่พบกล้องในอุปกรณ์นี้",
+            NotReadableError: "กล้องกำลังถูกใช้งานโดยแอปอื่น กรุณาปิดแอปนั้นแล้วลองใหม่",
+            OverconstrainedError: "ไม่สามารถเปิดกล้องหลังได้ กรุณาลองเลือกกล้องอื่น",
+            SecurityError: "เบราว์เซอร์บล็อกกล้อง กรุณาเปิดหน้านี้ผ่าน HTTPS หรือ localhost",
+          };
           $("scanError").textContent =
-            "Cannot access camera. Please allow camera permission or enter QR ID manually.";
+            cameraErrors[error.name] ||
+            error.message ||
+            "เปิดกล้องไม่สำเร็จ กรุณาตรวจสอบการอนุญาตใช้กล้อง";
         }
       }
       function stopCamera() {
+        if (scanAnimationId !== null) {
+          cancelAnimationFrame(scanAnimationId);
+          scanAnimationId = null;
+        }
         if (scannerStream) {
           scannerStream.getTracks().forEach((t) => t.stop());
           scannerStream = null;
         }
+        $("scanVideo").srcObject = null;
         $("scanVideo").classList.add("hidden");
+        $("scanPlaceholder").classList.remove("hidden");
       }
       function handleScanned(raw) {
         let id = raw;
@@ -1512,6 +1618,7 @@
       $("manualScan").addEventListener("keydown", (e) => {
         if (e.key === "Enter") handleScanned(e.target.value.trim());
       });
+      $("scannerModal").addEventListener("shown.bs.modal", startCamera);
       $("scannerModal").addEventListener("hidden.bs.modal", stopCamera);
       $("searchMaster").oninput = render;
       $("filterLocation").onchange = render;
