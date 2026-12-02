@@ -331,6 +331,8 @@
     /* ===== CONFIG ===== */
     const MASTER_KEY = window.RACK_MASTER_STORAGE_KEY || 'gtRackMaterials_v1';
     const QR_MASTER_KEY = 'qr_inventory_masters_v1';
+    const DAILY_MASTER_KEY = 'raw_material_materials_v2';
+    const RACK_STATE_KEY = 'inventory_rack_movement_state_v1';
     const ROW = (new URLSearchParams(location.search).get('row') || 'A').toUpperCase(); // ?row=B
     const BAYS = 3;    // racks per row  (A-01..A-03)
     const LEVELS = 3;    // levels per rack
@@ -457,6 +459,27 @@
     const pick = (o, ks) => { for (const k of ks) { const v = o && o[k]; if (v !== undefined && v !== null && String(v).trim() !== '') return v; } return ''; };
     const num = v => { const n = Number(String(v ?? '').replace(/,/g, '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
     const pad = n => String(n).padStart(2, '0');
+    const recordIdentity = record => {
+      const material = String(pick(record, [
+        'materialId', 'materialID', 'materialCode', 'materialNo',
+        'material', 'code', 'sku', 'track', 'trackNo'
+      ])).trim().toUpperCase();
+      const batch = String(pick(record, [
+        'batch', 'Batch', 'batchNo', 'batchNumber', 'lot', 'lotNo'
+      ])).trim().toUpperCase();
+      return material && batch ? `${material}::${batch}` : '';
+    };
+    function parseRackAddress(address) {
+      const match = String(address || '').trim().match(
+        /^([A-Z])\s*[-_ ]?0*(\d+)(?:\s*[-_ ]?0*(\d+))?(?:\s*[-_ ]?0*(\d+))?$/i
+      );
+      if (!match) return null;
+      return {
+        location: `${match[1].toUpperCase()}-${pad(Number(match[2]))}`,
+        level: match[4] ? Number(match[3]) : 0,
+        position: match[4] ? Number(match[4]) : 0
+      };
+    }
 
     function loadRecords() {
       const raw = parse(localStorage.getItem(MASTER_KEY) || 'null');
@@ -472,19 +495,21 @@
       }
 
       const qrMasters = parse(localStorage.getItem(QR_MASTER_KEY) || '[]');
-      if (!Array.isArray(qrMasters) || !qrMasters.length) return rackRecords;
-      const identity = record => {
-        const material = String(pick(record, [
-          'materialId', 'materialID', 'materialCode', 'material', 'code',
-          'sku', 'track', 'trackNo'
-        ])).trim().toUpperCase();
-        const batch = String(pick(record, [
-          'batch', 'Batch', 'batchNo', 'batchNumber', 'lot', 'lotNo'
-        ])).trim().toUpperCase();
-        return material && batch ? `${material}::${batch}` : '';
-      };
-      const qrIdentities = new Set(qrMasters.map(identity).filter(Boolean));
-      const qrRecords = qrMasters
+      const dailyMasters = parse(localStorage.getItem(DAILY_MASTER_KEY) || '[]');
+      const dailyRecords = (Array.isArray(dailyMasters) ? dailyMasters : [])
+        .map(master => {
+          const placement = parseRackAddress(master.location);
+          return {
+            materialId: master.materialNo,
+            batch: master.batch,
+            weight: master.openingStock,
+            location: placement ? placement.location : master.location,
+            level: placement ? placement.level : 0,
+            position: placement ? placement.position : 0,
+            receivedAt: master.createdAt || ''
+          };
+        });
+      const qrRecords = (Array.isArray(qrMasters) ? qrMasters : [])
         .filter(master => !master.rackOut)
         .map(master => {
           const zone = String(master.zone || '').trim().replace(/^ZONE\s*/i, '');
@@ -507,15 +532,35 @@
             receivedAt: master.created || master.createdAt || ''
           };
         });
-      return [
-        ...rackRecords.filter(record => !qrIdentities.has(identity(record))),
+      const managedIdentities = new Set([
+        ...(Array.isArray(dailyMasters) ? dailyMasters : []),
+        ...(Array.isArray(qrMasters) ? qrMasters : [])
+      ].map(recordIdentity).filter(Boolean));
+      const records = [
+        ...rackRecords.filter(record => !managedIdentities.has(recordIdentity(record))),
+        ...dailyRecords,
         ...qrRecords
       ];
+      const states = parse(localStorage.getItem(RACK_STATE_KEY) || '{}');
+      if (!states || typeof states !== 'object' || Array.isArray(states)) return records;
+      return records.flatMap(record => {
+        const state = states[recordIdentity(record)];
+        if (!state) return [record];
+        if (state.removed) return [];
+        const placement = parseRackAddress(state.location);
+        if (!placement) return [record];
+        return [{
+          ...record,
+          location: placement.location,
+          level: placement.level || record.level,
+          position: placement.position || record.position
+        }];
+      });
     }
     function norm(r) {
       const loc = String(pick(r, ['location', 'Location', 'storageLocation', 'rack', 'rackLocation', 'bin', 'binLocation']));
       return {
-        material: pick(r, ['materialId', 'materialID', 'materialCode', 'material', 'code', 'sku']),
+        material: pick(r, ['materialId', 'materialID', 'materialCode', 'materialNo', 'material', 'code', 'sku']),
         batch: pick(r, ['batch', 'Batch', 'batchNo', 'batchNumber', 'lot', 'lotNo']),
         weight: num(pick(r, ['weight', 'Weight', 'weightKg', 'quantityKg', 'qtyKg', 'quantity', 'qty', 'netWeight'])),
         received: pick(r, ['receivedAt', 'receivedDate', 'receiveDate', 'dateReceived', 'inDate', 'dateIn', 'createdAt', 'created_at', 'createdDate', 'entryDate', 'date', 'timestamp']),
@@ -553,8 +598,11 @@
     function build() {
       let recs = loadRecords();
       const qrMasters = parse(localStorage.getItem(QR_MASTER_KEY) || '[]');
-      const hasQrInventory = Array.isArray(qrMasters) && qrMasters.length > 0;
-      const isDemo = !recs.length && !hasQrInventory;
+      const dailyMasters = parse(localStorage.getItem(DAILY_MASTER_KEY) || '[]');
+      const hasLinkedInventory =
+        (Array.isArray(qrMasters) && qrMasters.length > 0) ||
+        (Array.isArray(dailyMasters) && dailyMasters.length > 0);
+      const isDemo = !recs.length && !hasLinkedInventory;
       if (isDemo) recs = demoData();
       recs = recs.map(norm).filter(r => { const k = rackOf(r.loc); return k && k.row === ROW && k.n >= 1 && k.n <= BAYS; })
         .sort((a, b) => new Date(a.received) - new Date(b.received));
@@ -797,7 +845,8 @@
     refresh(); setInterval(refresh, REFRESH_MS);
     setInterval(() => { if (spots.length) { spotIdx = (spotIdx + 1) % spots.length; showSpot(); } }, SPOT_MS);
     addEventListener('storage', e => {
-      if (e.key === MASTER_KEY || e.key === QR_MASTER_KEY) refresh();
+      if (e.key === MASTER_KEY || e.key === QR_MASTER_KEY ||
+          e.key === DAILY_MASTER_KEY || e.key === RACK_STATE_KEY) refresh();
       if (e.key === MOVEMENT_EVENT_KEY) {
         try { announceMovement(JSON.parse(e.newValue || 'null')); } catch (err) {}
         refresh();
