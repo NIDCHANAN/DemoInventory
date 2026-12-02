@@ -341,6 +341,7 @@
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MOVEMENT_EVENT_KEY = 'inventory_movement_event_v1';
     let movementAlertTimer = null;
+    let speechPauseTimer = null;
 
     function rowOfLocation(location) {
       const match = String(location || '').match(/(?:^|[^A-Za-z])([A-Za-z])\s*[-_ ]?\s*0*(\d+)/);
@@ -364,7 +365,12 @@
       };
       const action = actionMap[event.type] || actionMap[event.action] || 'มีการเคลื่อนไหว';
       const location = event.transferTo || event.location || 'ไม่มีระบุสถานที่';
-      return `${action} Batch ${event.batch || '-'} จำนวน ${Number(event.quantity || 0).toLocaleString('th-TH')} กิโลกรัม ไปยัง ${location}`;
+      return [
+        `แจ้งเตือน ${action}`,
+        `Batch ${event.batch || 'ไม่ระบุ'}`,
+        `จำนวน ${Number(event.quantity || 0).toLocaleString('th-TH')} กิโลกรัม`,
+        `ปลายทาง ${location}`
+      ];
     }
 
     function announceMovement(event) {
@@ -376,7 +382,7 @@
         affectedLocations.some(location => rowOfLocation(location) === ROW);
       if (!affectsThisRow) return;
 
-      const message = movementSpeech(event);
+      const speechParts = movementSpeech(event);
       $('movementAlert').innerHTML =
         `${esc(event.action === 'REVERSE' ? 'REVERSE MOVEMENT' : event.label || 'MOVEMENT')} ` +
         `· ${esc(event.batch || '-')} · ${Number(event.quantity || 0).toLocaleString()} KG` +
@@ -387,11 +393,20 @@
 
       if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
-        const voice = new SpeechSynthesisUtterance(message);
-        voice.lang = 'th-TH';
-        voice.rate = 0.92;
-        voice.pitch = 1;
-        speechSynthesis.speak(voice);
+        clearTimeout(speechPauseTimer);
+        let partIndex = 0;
+        const speakNextPart = () => {
+          if (partIndex >= speechParts.length) return;
+          const voice = new SpeechSynthesisUtterance(speechParts[partIndex++]);
+          voice.lang = 'th-TH';
+          voice.rate = 0.72;
+          voice.pitch = 1;
+          voice.onend = () => {
+            speechPauseTimer = setTimeout(speakNextPart, 500);
+          };
+          speechSynthesis.speak(voice);
+        };
+        speakNextPart();
       }
     }
 
