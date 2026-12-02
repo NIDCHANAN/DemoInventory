@@ -4,6 +4,7 @@
 
   const DB = global.DB;
   if (!DB) throw new Error("DB is not initialized. Load inventory.js before movement.js.");
+  const RACK_STATE_KEY = "inventory_rack_movement_state_v1";
 
   const TYPE_INFO = {
     "261": { label: "261 · Goods Issue", effect: -1, direction: "OUT" },
@@ -38,6 +39,37 @@
       localStorage.setItem("inventory_movement_event_v1", JSON.stringify(event));
     } catch (err) {
       console.warn("Cannot publish movement event:", err);
+    }
+  }
+  function publishRackState(movement) {
+    const materialNo = String(movement.materialNo || "").trim();
+    const batch = String(movement.batch || "").trim();
+    if (!materialNo || !batch) return;
+
+    let states = {};
+    try {
+      const stored = JSON.parse(localStorage.getItem(RACK_STATE_KEY) || "{}");
+      if (stored && typeof stored === "object" && !Array.isArray(stored)) states = stored;
+    } catch (err) {
+      console.warn("Cannot read Rack movement state:", err);
+    }
+
+    const key = `${materialNo.toUpperCase()}::${batch.toUpperCase()}`;
+    const transfer = movement.type === "311_IN" || movement.type === "311_OUT";
+    states[key] = {
+      materialNo,
+      batch,
+      removed: !transfer && typeInfo(movement.type).effect < 0,
+      location: transfer
+        ? movement.transferTo || movement.location || ""
+        : movement.location || "",
+      updatedAt: new Date().toISOString()
+    };
+
+    try {
+      localStorage.setItem(RACK_STATE_KEY, JSON.stringify(states));
+    } catch (err) {
+      console.warn("Cannot publish Rack movement state:", err);
     }
   }
   function isEffective(m) { return m.status === "POSTED"; }
@@ -199,6 +231,7 @@
     movement.postedAt = new Date().toISOString();
     movement.postedBy = "Admin";
     DB.persistDB();
+    publishRackState(movement);
     publishMovementEvent(movement, "POST");
     return { ok: true, movement };
   }
@@ -225,6 +258,8 @@
       description: original.description,
       batch: original.batch,
       location: original.location,
+      transferFrom: original.transferTo || original.transferFrom || "",
+      transferTo: original.transferFrom || original.transferTo || "",
       type: inverseType,
       date: new Date().toISOString().slice(0, 10),
       quantity: Number(original.quantity),
@@ -256,6 +291,7 @@
     original.reversedBy = "Admin";
     original.status = "REVERSED";
     DB.persistDB();
+    publishRackState(inverse);
     publishMovementEvent(inverse, "REVERSE");
     return { ok: true, original, reversal: inverse };
   }
